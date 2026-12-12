@@ -1,0 +1,75 @@
+/* Tara Rehabilitation Clinic Catalog — Responsive layout patch
+   Phone layout remains unchanged. Tablet and desktop rules activate by viewport width. */
+
+/* TABLET: 600px–1023px */
+@media (min-width: 600px) and (max-width: 1023px) {
+  #app {
+    width: 100%;
+    max-width: 900px;
+  }
+
+  #topbar { padding-inline: 24px; }
+  .section { padding-inline: 24px; }
+  .footer { margin-inline: 24px; }
+  .contact-strip, .abtn-grid { padding-inline: 24px; }
+  .nav-inner { width: 100%; max-width: 900px; }
+  #adminBox { width: min(820px, 100%); }
+
+  .banner-slide { height: clamp(230px, 36vw, 340px); }
+  .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .opt-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .specs-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .area-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .family-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; }
+}
+
+/* DESKTOP: 1024px and wider */
+@media (min-width: 1024px) {
+  #app {
+    width: 100%;
+    max-width: 1280px;
+  }
+
+  #topbar { padding-inline: clamp(28px, 3vw, 48px); }
+  .section { padding-inline: clamp(28px, 3vw, 48px); }
+  .footer { margin-inline: clamp(28px, 3vw, 48px); }
+  .contact-strip, .abtn-grid { padding-inline: clamp(28px, 3vw, 48px); }
+  .nav-inner { width: min(100%, 1040px); max-width: 1040px; }
+  #adminBox { width: min(1000px, 100%); }
+
+  .banner-slide { height: clamp(300px, 32vw, 420px); }
+  .banner-txt h3 { font-size: clamp(1.35rem, 1.8vw, 1.7rem); }
+  .banner-txt p { font-size: .95rem; }
+
+  .stat-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    padding-inline: clamp(28px, 3vw, 48px);
+  }
+  .opt-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .specs-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    padding-inline: clamp(28px, 3vw, 48px);
+  }
+  .area-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+    padding-inline: clamp(28px, 3vw, 48px);
+  }
+  .family-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    padding-inline: clamp(28px, 3vw, 48px);
+  }
+  .why-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .svc-rows { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .approach { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .abtn-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .h-card { flex-basis: 300px; }
+  .home-article-card { width: clamp(260px, 28vw, 320px); }
+}
+
+/* Prevent grid children from forcing horizontal overflow. */
+#app, .page, .section, .svc-rows, .specs-grid, .area-grid, .family-list {
+  min-width: 0;
+}
