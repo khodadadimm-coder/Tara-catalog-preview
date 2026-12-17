@@ -143,9 +143,8 @@
 /* DESKTOP: 1024px and wider */
 @media (min-width: 1024px) {
   body.started #bottomNav {
-    position: sticky;
-    top: var(--head-h);
-    bottom: auto;
+    position: relative;
+    
     inset-inline: 0;
     z-index: 55;
     display: flex;
