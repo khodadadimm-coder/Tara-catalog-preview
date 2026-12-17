@@ -73,3 +73,124 @@
 #app, .page, .section, .svc-rows, .specs-grid, .area-grid, .family-list {
   min-width: 0;
 }
+
+/* ===== TARA: Tablet and Desktop Navigation Refinement ===== */
+
+/* TABLET: 600px to 1023px */
+@media (min-width: 600px) and (max-width: 1023px) {
+  body.started #bottomNav {
+    position: sticky;
+    top: var(--head-h);
+    bottom: auto;
+    inset-inline: 0;
+    z-index: 55;
+    display: flex;
+    justify-content: center;
+    background: rgba(247, 250, 252, .96);
+    border-bottom: 1px solid var(--line);
+    box-shadow: 0 4px 12px rgba(10, 60, 95, .05);
+  }
+
+  .nav-inner {
+    width: 100%;
+    max-width: 900px;
+    padding: 6px 8px;
+    gap: 3px;
+    border: 0;
+    background: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .nav-item {
+    flex: 1;
+    min-width: 0;
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    padding: 7px 2px;
+    font-size: clamp(.62rem, 1.15vw, .76rem);
+    white-space: nowrap;
+  }
+
+  .nav-item svg {
+    width: 21px;
+    height: 21px;
+    flex: none;
+  }
+
+  .nav-item.active::before {
+    top: auto;
+    bottom: 0;
+    inset-inline: 25%;
+    height: 3px;
+  }
+
+  body.started #app {
+    padding-bottom: 22px;
+  }
+
+  body.started #toast {
+    bottom: 20px;
+  }
+}
+
+/* DESKTOP: 1024px and wider */
+@media (min-width: 1024px) {
+  body.started #bottomNav {
+    position: sticky;
+    top: var(--head-h);
+    bottom: auto;
+    inset-inline: 0;
+    z-index: 55;
+    display: flex;
+    justify-content: center;
+    background: rgba(247, 250, 252, .96);
+    border-bottom: 1px solid var(--line);
+    box-shadow: 0 4px 12px rgba(10, 60, 95, .05);
+  }
+
+  .nav-inner {
+    width: 100%;
+    max-width: 1040px;
+    padding: 7px 20px;
+    gap: 12px;
+    border: 0;
+    background: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .nav-item {
+    flex: 1;
+    min-width: 0;
+    flex-direction: row;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 8px 12px;
+    font-size: .84rem;
+    white-space: nowrap;
+  }
+
+  .nav-item svg {
+    width: 21px;
+    height: 21px;
+    flex: none;
+  }
+
+  .nav-item.active::before {
+    top: auto;
+    bottom: 0;
+    inset-inline: 25%;
+    height: 3px;
+  }
+
+  body.started #app {
+    padding-bottom: 22px;
+  }
+
+  body.started #toast {
+    bottom: 20px;
+  }
+}
