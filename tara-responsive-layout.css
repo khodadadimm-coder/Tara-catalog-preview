@@ -29,10 +29,16 @@
 
 /* DESKTOP: 1024px and wider */
 @media (min-width: 1024px) {
-  #app {
+ #app {
     width: 100%;
-    max-width: 100%;
-  }
+    max-width: none;
+    margin: 0;
+}
+
+body.started #topbar {
+    position: static;
+    top: auto;
+}
 
   #topbar { padding-inline: clamp(28px, 3vw, 48px); }
   .section { padding-inline: clamp(28px, 3vw, 48px); }
