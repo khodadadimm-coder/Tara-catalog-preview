@@ -79,7 +79,7 @@
 /* TABLET: 600px to 1023px */
 @media (min-width: 600px) and (max-width: 1023px) {
   body.started #bottomNav {
-    position: sticky;
+    position: fixed;
     top: var(--head-h);
     bottom: auto;
     inset-inline: 0;
