@@ -33,6 +33,30 @@
   .svc-rows { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 }
 
+/* HOME SERVICE SHOWCASE: responsive grid on tablet only */
+@media (min-width: 600px) and (max-width: 1023px) {
+  #showcaseRow {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    overflow: visible;
+    scroll-snap-type: none;
+  }
+
+  #showcaseRow .h-card {
+    width: auto;
+    min-width: 0;
+    flex: initial;
+    scroll-snap-align: unset;
+  }
+}
+
+@media (min-width: 760px) and (max-width: 1023px) {
+  #showcaseRow {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 /* DESKTOP: 1024px and wider */
 @media (min-width: 1024px) {
  #app {
