@@ -235,20 +235,53 @@ body.started #topbar {
   }
 }
 
-/* HOME SERVICE SHOWCASE: single-column layout on phones */
+/* HOME SERVICE SHOWCASE + NAV: phone layout */
 @media (max-width: 599px) {
   #showcaseRow {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
     gap: 14px;
-    overflow: visible;
+    overflow-x: hidden;
+    overflow-y: visible;
     scroll-snap-type: none;
   }
 
   #showcaseRow .h-card {
-    width: auto;
+    display: block;
+    width: 100%;
+    max-width: 100%;
     min-width: 0;
-    flex: initial;
+    box-sizing: border-box;
+    flex: none;
     scroll-snap-align: unset;
+  }
+
+  body.started #bottomNav {
+    position: fixed !important;
+    display: flex !important;
+    bottom: 0 !important;
+    top: auto !important;
+    inset-inline: 0 !important;
+    width: 100%;
+    z-index: 9999 !important;
+    justify-content: center;
+    visibility: visible !important;
+    opacity: 1 !important;
+    background: rgba(247, 250, 252, .97);
+    border-top: 1px solid var(--line);
+    box-shadow: 0 -4px 14px rgba(10, 60, 95, .10);
+  }
+
+  body.started #bottomNav .nav-inner {
+    width: 100%;
+    max-width: 560px;
+    display: flex;
+  }
+
+  body.started #app {
+    padding-bottom: 88px;
   }
 }
