@@ -519,3 +519,33 @@ body.started #bottomNav .nav-inner {
 #catChips.chips::-webkit-scrollbar-thumb:hover {
   background: #0b659d;
 }
+
+
+
+/* HOME SHOWCASE: restore the exact horizontal card rail from the approved index.html.
+   Keep the clinic-services accordion page independent and unchanged. */
+#showcaseRow.h-scroll {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  grid-template-columns: none !important;
+  gap: 12px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  padding: 4px 16px 16px !important;
+  -webkit-overflow-scrolling: touch;
+  scroll-snap-type: x mandatory !important;
+  scrollbar-width: none;
+  touch-action: pan-x pan-y;
+}
+#showcaseRow.h-scroll::-webkit-scrollbar { display: none !important; }
+#showcaseRow.h-scroll > .h-card {
+  display: block !important;
+  flex: 0 0 clamp(216px, 62vw, 252px) !important;
+  width: auto !important;
+  min-width: 216px !important;
+  max-width: none !important;
+  scroll-snap-align: start !important;
+}
