@@ -2218,17 +2218,18 @@ function supaClinicContentRow(){
 }
 /* همگام‌سازی CRUD تک‌ردیفی: هر تغییر فقط همان رکورد را در Supabase ثبت می‌کند.
    حذف نیز با شناسه‌ی همان رکورد انجام می‌شود؛ هرگز جدول کامل را خالی/بازنویسی نمی‌کنیم. */
-function supaSyncRecord(table, row, label){
-  if(!SUPA.ok) return;
-  if(!SUPA.token){ toast("تغییر فقط محلی ذخیره شد؛ برای همگام‌سازی آنلاین ابتدا وارد پنل مدیریت شوید.", "err"); return; }
-  if(!row || !row.id){ toast("شناسه‌ی رکورد برای همگام‌سازی معتبر نیست.", "err"); return; }
+function supaSyncRecord(table, row, label, cb){
+  if(!SUPA.ok){ if(cb) cb(false,"اتصال Supabase تنظیم نشده است."); return; }
+  if(!SUPA.token){ var noAuth="تغییر فقط محلی ذخیره شد؛ برای همگام‌سازی آنلاین ابتدا وارد پنل مدیریت شوید."; if(cb) cb(false,noAuth); else toast(noAuth,"err"); return; }
+  if(!row || !row.id){ var noId="شناسه‌ی رکورد برای همگام‌سازی معتبر نیست."; if(cb) cb(false,noId); else toast(noId,"err"); return; }
   supaFetch(SUPA.url + "/rest/v1/" + table + "?on_conflict=id",
     {method:"POST", headers:Object.assign({"Prefer":"resolution=merge-duplicates,return=minimal"}, supaHeaders()),
      body:JSON.stringify(row)},
     function(fp){
       fp.then(function(r){
-        if(!r.ok) supaErrBody(r,function(e){ toast("ذخیره محلی انجام شد؛ همگام‌سازی "+label+" ناموفق بود: "+supaFormatErr(r.status,e),"err"); });
-      }).catch(function(){ toast("ذخیره محلی انجام شد؛ خطای شبکه هنگام همگام‌سازی "+label+".","err"); });
+        if(r.ok){ if(cb) cb(true,""); return; }
+        supaErrBody(r,function(e){ var msg="همگام‌سازی "+label+" ناموفق بود: "+supaFormatErr(r.status,e); if(cb) cb(false,msg); else toast("ذخیره محلی انجام شد؛ "+msg,"err"); });
+      }).catch(function(){ var msg="خطای شبکه هنگام همگام‌سازی "+label+"."; if(cb) cb(false,msg); else toast("ذخیره محلی انجام شد؛ "+msg,"err"); });
     });
 }
 function supaDeleteRecord(table, id, label){
@@ -4319,7 +4320,7 @@ function admMediaForm(id){
 function admSaveMedia(){
   var f=ST.admForm;if(!f)return;var title=$("#amT").value.trim(),titleEn=$("#amTe").value.trim()||title,desc=$("#amD").value.trim(),descEn=$("#amDe").value.trim()||desc,url=$("#amUrl").value.trim(),type=$("#amType").value,cat=$("#amCat").value,status=$("#amStatus").value,durRaw=$("#amDuration").value.trim(),duration=durRaw===""?null:parseInt(durRaw,10);
   if(!title){admStatus("عنوان فارسی را وارد کنید.",false);return;}if(durRaw!==""&&(!Number.isInteger(duration)||duration<0)){admStatus("مدت‌زمان باید عدد صحیح و غیرمنفی باشد.",false);return;}if(url&&!mediaSafeUrl(url)){admStatus("لینک رسانه باید با http یا https شروع شود.",false);return;}
-  var saveWithThumb=function(th){var m=f.id?(DB.media||[]).find(function(x){return x.id===f.id;}):null;if(!m){m={id:"media"+Date.now(),created_at:new Date().toISOString()};DB.media.unshift(m);}m.media_type=type;m.cat=cat;m.thumbnail=th||"";m.media_url=url;m.duration_seconds=duration;m.sort_order=m.sort_order||0;m.status=status;m.fa={t:title,d:desc};m.en={t:titleEn,d:descEn};m.updated_at=new Date().toISOString();saveDB();supaSyncRecord("tara_media",m,"رسانه");ST.admForm=null;admRenderMedia();if(ST.page==="media")renderMediaPage();toast("رسانه ذخیره شد","ok");};
+  var saveWithThumb=function(th){var m=f.id?(DB.media||[]).find(function(x){return x.id===f.id;}):null;if(!m){m={id:"media"+Date.now(),created_at:new Date().toISOString()};DB.media.unshift(m);}m.media_type=type;m.cat=cat;m.thumbnail=th||"";m.media_url=url;m.duration_seconds=duration;m.sort_order=m.sort_order||0;m.status=status;m.fa={t:title,d:desc};m.en={t:titleEn,d:descEn};m.updated_at=new Date().toISOString();saveDB();var canSync=SUPA.ok&&!!SUPA.token;supaSyncRecord("tara_media",m,"رسانه",function(ok,msg){if(ok)toast("رسانه در Supabase ذخیره شد","ok");else if(canSync)toast("رسانه محلی ذخیره شد؛ "+msg,"err");});ST.admForm=null;admRenderMedia();if(ST.page==="media")renderMediaPage();if(!canSync)toast("رسانه به‌صورت محلی ذخیره شد؛ برای ثبت آنلاین وارد پنل مدیریت شوید.","ok");};
   var thumbUrl=$("#amThumbUrl").value.trim(),file=$("#amThumbFile").files[0];if(file){fileToDataUrl(file,1000,function(data){saveWithThumb(data||f.thumbnail||"");});}else if(thumbUrl){if(!mediaSafeUrl(thumbUrl)&&thumbUrl.indexOf("data:image/")!==0){admStatus("آدرس کاور معتبر نیست.",false);return;}saveWithThumb(thumbUrl);}else saveWithThumb(f.thumbnail||"");
 }
 function admRenderArticles(){
