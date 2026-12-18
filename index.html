@@ -3699,25 +3699,28 @@ function setPill(cid){ ST.pill = cid; renderPills(); renderShowcase(); }
 function renderShowcase(){
   var d = I18N[ST.lang];
   var list = SERVICES.filter(function(s){ return ST.pill==="all" || s.cat===ST.pill; });
+  var row = $("#showcaseRow");
+  if(!row) return;
+
   if(ST.pill==="all"){
-    /* ویترین: اول خدمات ویژه، بعد ارزیابی، بعد بقیه */
-    list = list.slice().sort(function(a,b){
-      var rank = function(s){ return s.cat==="darkroom" ? 0 : s.cat==="assess" ? 1 : 2; };
-      return rank(a) - rank(b);
-    });
+    /* حالت همه خدمات: نمایش خلاصه حوزه‌ها به‌جای فهرست بلند کارت‌های تصویری */
+    row.className = "showcase-categories";
+    row.innerHTML = CATS.map(function(c){
+      var count = SERVICES.filter(function(s){ return s.cat===c.id; }).length;
+      return '<button class="showcase-category" type="button" onclick="setPill(\\''+c.id+'\\')" aria-label="'+esc(L(CATNAMES[c.id]))+'">'+
+        '<span class="showcase-category-icon">'+c.icon+'</span>'+
+        '<span class="showcase-category-copy"><strong>'+esc(L(CATNAMES[c.id]))+(c.special?' ⭐':'')+'</strong>'+
+        '<span class="showcase-category-desc">'+esc(T("cat_desc_"+c.id))+'</span></span>'+
+        '<span class="showcase-category-count">'+num(count)+' '+esc(d.services_short||"خدمت")+'</span>'+
+        '</button>';
+    }).join("");
+  } else {
+    /* پس از انتخاب حوزه: خدمات همان حوزه با ردیف‌های فشرده و تصویر بندانگشتی */
+    row.className = "showcase-services";
+    row.innerHTML = list.length
+      ? '<div class="svc-rows">'+list.map(function(s){ return svcRowHTML(s); }).join("")+'</div>'
+      : '<div class="empty-state"><div class="e">🗂️</div><p>'+esc(T("empty_t"))+'</p></div>';
   }
-  $("#showcaseRow").innerHTML = list.map(function(s){
-    var ageLbl = s.ages.map(function(a){ return d.ages_short[a]; }).join(" • ");
-    return '<div class="h-card reveal" onclick="openService(\''+s.id+'\')" role="button" tabindex="0">'+
-      '<button class="fav-btn '+(isFav(s.id)?"on":"")+'" onclick="event.stopPropagation();toggleFav(\''+s.id+'\')" aria-label="favorite">'+(isFav(s.id)?"❤️":"🤍")+'</button>'+
-      imgOrPh(s.imgs[0],"h-img",catById(s.cat).icon)+
-      '<div class="h-body"><h4>'+esc(L(s))+'</h4>'+
-      '<div class="h-desc">'+esc((s[ST.lang]||s.fa).d||"")+'</div>'+
-      '<div class="h-tags">'+
-        (s.cat==="darkroom"?'<span class="tag spec">⭐ '+esc(T("special_badge"))+'</span>':"")+
-        '<span class="tag age">'+esc(ageLbl)+'</span></div>'+
-      '</div></div>';
-  }).join("");
   observeReveals();
 }
 
