@@ -24,7 +24,13 @@
   .opt-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .specs-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
   .area-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .svc-rows { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .family-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; }
+}
+
+/* TABLET WIDE: two service cards per row when there is enough room */
+@media (min-width: 760px) and (max-width: 1023px) {
+  .svc-rows { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 }
 
 /* DESKTOP: 1024px and wider */
