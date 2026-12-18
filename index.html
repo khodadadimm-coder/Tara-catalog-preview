@@ -795,6 +795,28 @@ body.started #bottomNav{display:flex}
 .art-body p{font-size:.85rem;line-height:2.15;color:var(--ink-2)}
 .art-note{font-size:.72rem;color:var(--ink-3);background:#fbfdfe;border:1px dashed var(--line);border-radius:10px;padding:9px 12px;margin-top:14px;line-height:1.9}
 
+/* ================= Tara Media Library ================= */
+.media-grid{display:grid;grid-template-columns:1fr;gap:13px;padding:10px 16px 24px}
+@media(min-width:620px){.media-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:1050px){.media-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.media-card{display:flex;flex-direction:column;overflow:hidden;text-align:start;width:100%;background:var(--card);border:1.5px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--sh-1);cursor:pointer;transition:transform .18s,border-color .18s}
+.media-card:hover{transform:translateY(-2px);border-color:var(--teal)}
+.media-card .cover{position:relative;aspect-ratio:16/9;background:var(--grad-soft);overflow:hidden}
+.media-card .cover img{width:100%;height:100%;object-fit:cover}
+.media-card .cover .ph{height:100%;display:flex;align-items:center;justify-content:center;font-size:2.4rem;color:var(--teal-deep)}
+.media-card .kind{position:absolute;inset-inline-start:10px;bottom:10px;background:rgba(8,45,68,.82);color:#fff;border-radius:999px;padding:4px 9px;font-size:.68rem;font-weight:700}
+.media-card .body{padding:12px 13px 14px;display:grid;gap:6px}
+.media-card h3{font-size:.9rem;font-weight:700;line-height:1.8;color:var(--ink)}
+.media-card p{font-size:.76rem;line-height:1.9;color:var(--ink-3);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.media-card .foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:3px;color:var(--teal);font-size:.72rem;font-weight:700}
+.media-detail{margin:8px 16px 24px;background:var(--card);border:var(--hair);border-radius:var(--r-lg);box-shadow:var(--sh-1);overflow:hidden}
+.media-detail .visual{background:#102b3c;display:flex;align-items:center;justify-content:center;min-height:190px}
+.media-detail .visual video,.media-detail .visual iframe{width:100%;aspect-ratio:16/9;border:0;max-height:70vh}
+.media-detail .visual audio{width:calc(100% - 32px);margin:28px 16px}
+.media-detail .content{padding:16px}
+.media-detail h2{font-size:1.08rem;line-height:1.9;color:var(--blue-deep)}
+.media-detail .desc{font-size:.86rem;line-height:2.1;color:var(--ink-2);margin-top:8px;white-space:pre-line}
+
 /* ================= v27 — reviews ================= */
 .rev-wrap{padding:4px 16px 0;display:grid;gap:10px}
 .rev-card{background:var(--card);border:1.6px solid var(--line);border-radius:var(--r-lg);padding:14px;box-shadow:var(--sh-1)}
@@ -1087,6 +1109,15 @@ body.started #bottomNav{display:flex}
     <div id="footerFamily"></div>
   </main>
 
+  <!-- ============ PAGE: TARA MEDIA LIBRARY ============ -->
+  <main id="page-media" class="page">
+    <div class="pg-backrow"><button class="pd-back" onclick="go('home')" aria-label="Back">❯</button><span data-i18n="back_home">بازگشت</span><button class="pd-back home-btn" onclick="go('home')" aria-label="Home" title="خانه">🏠</button></div>
+    <div class="svc-page-head"><h2 data-i18n="media_title">رسانه و آموزش تارا</h2><p data-i18n="media_sub">موشن‌گرافی، انیمیشن، پادکست و ویدئوهای آموزشی</p></div>
+    <div class="svc-toolbar"><div class="pill-bar" id="mediaTypeBar" role="tablist" aria-label="نوع رسانه"></div><div class="pill-bar" id="mediaCatBar" role="tablist" aria-label="حوزه موضوعی"></div></div>
+    <div id="mediaWrap"></div>
+  </main>
+  <main id="page-mediaDetail" class="page"><div id="mediaDetailWrap"></div></main>
+
   <!-- ============ PAGE: ARTICLE ============ -->
   <main id="page-article" class="page">
     <div id="articleWrap"></div>
@@ -1177,6 +1208,7 @@ body.started #bottomNav{display:flex}
       <div class="mn-grp" data-i18n="mn_know">آشنایی با تارا</div>
       <button class="mn-item" onclick="menuGo('about')"><span class="ic">💚</span><span data-i18n="about_pg_title">درباره کلینیک</span></button>
       <button class="mn-item" onclick="menuGo('family')"><span class="ic">📚</span><span data-i18n="family_title">مقالات و راهنمای خانواده‌ها</span></button>
+      <button class="mn-item" onclick="menuGo('media')"><span class="ic">🎬</span><span data-i18n="media_title">رسانه و آموزش تارا</span></button>
       <button class="mn-item" onclick="menuGo('reviews')"><span class="ic">⭐</span><span data-i18n="rev_title">تجربه خانواده‌ها</span></button>
       <div class="mn-grp" data-i18n="mn_contact">ارتباط</div>
       <a class="mn-item" id="mnTel" href="tel:02144627138"><span class="ic">📞</span><span data-i18n="spec_call">تماس با کلینیک</span></a>
@@ -1212,6 +1244,7 @@ body.started #bottomNav{display:flex}
         <button class="adm-tab active" data-tab="banners" onclick="admTab('banners')">بنرها</button>
         <button class="adm-tab" data-tab="specs" onclick="admTab('specs')">متخصصان</button>
         <button class="adm-tab" data-tab="articles" onclick="admTab('articles')">مقاله‌ها</button>
+        <button class="adm-tab" data-tab="media" onclick="admTab('media')">رسانه‌ها</button>
         <button class="adm-tab" data-tab="reviews" onclick="admTab('reviews')">نظرات</button>
         <button class="adm-tab" data-tab="clinic" onclick="admTab('clinic')">اطلاعات کلینیک</button>
         <button class="adm-tab" data-tab="reqs" onclick="admTab('reqs')">درخواست‌ها</button>
@@ -1728,7 +1761,7 @@ var DB = null;
 function _clone(o){ return JSON.parse(JSON.stringify(o)); }
 function defaultDB(){
   return { banners:_clone(DEFAULT_BANNERS), specialists:_clone(DEFAULT_SPECIALISTS),
-           articles:_clone(DEFAULT_ARTICLES), reviews:_clone(DEFAULT_REVIEWS), clinic:{},
+           articles:_clone(DEFAULT_ARTICLES), media:[], reviews:_clone(DEFAULT_REVIEWS), clinic:{},
            meta:{articlesInitialized:true} };
 }
 function loadDB(){
@@ -1750,6 +1783,7 @@ function loadDB(){
     } else if(DB.meta.articlesInitialized!==true){
       DB.meta.articlesInitialized = true;
     }
+    if(!Array.isArray(DB.media)) DB.media = [];
     if(!Array.isArray(DB.reviews)) DB.reviews = [];
     /* مهاجرت یک‌باره‌ی فهرست متخصصان به داده‌ی واقعی v28 — بقیه‌ی داده‌ها دست‌نخورده می‌مانند */
     if(DB.meta.specSet!=="v28"){ DB.meta.specSet="v28"; DB.specialists = _clone(DEFAULT_SPECIALISTS); }
@@ -1768,8 +1802,8 @@ function clinicVal(field, lang){
   if(field==="about") return T("about_text");
   return T(field==="addr" ? "c_addr_v" : "c_hours_v");
 }
-Object.assign(I18N.fa, { spec_edu_f:"رشته", spec_edu_u:"دانشگاه" });
-Object.assign(I18N.en, { spec_edu_f:"Field of study", spec_edu_u:"University" });
+Object.assign(I18N.fa, { spec_edu_f:"رشته", spec_edu_u:"دانشگاه", media_title:"رسانه و آموزش تارا", media_sub:"موشن‌گرافی، انیمیشن، پادکست و ویدئوهای آموزشی در مسیر رشد و توانمندی", media_all:"همه رسانه‌ها", media_animation:"موشن‌گرافی و انیمیشن", media_podcast:"پادکست‌های آموزشی", media_video:"ویدئوهای آموزشی", media_infographic:"اینفوگرافیک و محتوای تصویری", media_empty:"هنوز محتوایی در این بخش منتشر نشده است. به‌زودی رسانه‌های آموزشی تارا را اینجا خواهید دید.", media_play:"مشاهده / پخش", media_duration:"مدت", media_back:"بازگشت به رسانه‌ها", media_external:"پخش رسانه در وب‌سایت میزبان" });
+Object.assign(I18N.en, { spec_edu_f:"Field of study", spec_edu_u:"University", media_title:"Tara Media & Learning", media_sub:"Animations, podcasts and educational videos for growth and empowerment", media_all:"All media", media_animation:"Motion graphics & animation", media_podcast:"Educational podcasts", media_video:"Educational videos", media_infographic:"Infographics & visual content", media_empty:"No media has been published here yet. Tara's educational media will appear soon.", media_play:"Watch / Listen", media_duration:"Duration", media_back:"Back to media", media_external:"Play on the media host website" });
 
 /* ---------- admin strings (فارسی — ابزار داخلی) ---------- */
 var ADM = {
@@ -2023,6 +2057,7 @@ var SUPA_TABLES = [
   { id:"tara_specialists",    key:"specs",    label:"متخصصان",            probe:"select=id&limit=1",        sel:"select=*" },
   { id:"tara_clinic_content", key:"content",  label:"محتوای عمومی کلینیک", probe:"select=key&limit=1",       sel:"select=key,value" },
   { id:"tara_articles",       key:"articles", label:"مقالات",             probe:"select=id&limit=1",        sel:"select=*" },
+  { id:"tara_media",          key:"media",    label:"رسانه‌ها",            probe:"select=id&limit=1",        sel:"select=*" },
   { id:"tara_reviews",        key:"reviews",  label:"نظرات خانواده‌ها",    probe:"select=id&limit=1",        sel:"select=*" },
   { id:"tara_requests",       key:"reqs",     label:"درخواست‌های ثبت‌شده",  probe:"select=code&limit=0",      sel:"select=code,name,phone,service,shift,note,ts", noData:true }
 ];
@@ -2137,6 +2172,7 @@ function supaPull(cb){
       DB.meta = DB.meta || {};
       DB.meta.articlesInitialized = true;
     }
+    if(Array.isArray(data.media)) DB.media = data.media;
     if(Array.isArray(data.reviews)) DB.reviews = data.reviews;
     if(Array.isArray(data.reqs)) DB.reqs = data.reqs;
     if(Array.isArray(data.content) && data.content.length){
@@ -2220,6 +2256,7 @@ function supaPush(cb){
     { label:"متخصصان",           path:"/rest/v1/tara_specialists?on_conflict=id",    body:JSON.stringify(DB.specialists||[]) },
     { label:"محتوای عمومی کلینیک", path:"/rest/v1/tara_clinic_content?on_conflict=key", body:JSON.stringify([content]) },
     { label:"مقالات",            path:"/rest/v1/tara_articles?on_conflict=id",       body:JSON.stringify((DB.articles||[]).map(artRow)) },
+    { label:"رسانه‌ها",           path:"/rest/v1/tara_media?on_conflict=id",          body:JSON.stringify(DB.media||[]) },
     { label:"نظرات خانواده‌ها",   path:"/rest/v1/tara_reviews?on_conflict=id",        body:JSON.stringify(DB.reviews||[]) },
     { label:"درخواست‌های ثبت‌شده", path:"/rest/v1/tara_requests?on_conflict=code",     body:JSON.stringify(getReqs()), needsAuth:true }
   ];
@@ -2602,6 +2639,9 @@ var ST = {
   artScroll: 0,
   artCat: "all",
   artKind: "articles",
+  mediaType: "all",
+  mediaCat: "all",
+  mediaCurrentId: null,
   pill: "all",
   bannerIdx: 0,
   bannerTimer: null,
@@ -2696,6 +2736,8 @@ function go(p){
   if(p==="guide" && !ST.guide.recs.length && ST.guide.step===1 && !ST.guide.age) renderGuide();
   if(p==="specs") renderSpecsList();
   if(p==="family") renderFamilyPage();
+  if(p==="media") renderMediaPage();
+  if(p==="mediaDetail") renderMediaDetailPage();
   if(p==="about") renderAboutPage();
   /* جابه‌جایی عمدی کاربر → صفحه مقصد همیشه از ابتدای محتوای خودش نمایش داده می‌شود.
      رندرهای مجدد و دریافت داده از Supabase از این مسیر عبور نمی‌کنند، پس اسکرول کاربر حفظ می‌شود. */
@@ -2743,6 +2785,8 @@ function renderAll(preserveScroll){
   renderContactQuick();
   renderReviews();
   renderArticlesRow();
+  if(ST.page==="media") renderMediaPage();
+  if(ST.page==="mediaDetail") renderMediaDetailPage();
   if(keep && (sx || sy)){
     requestAnimationFrame(function(){
       /* اگر کاربر بین رندر و فریم بعدی صفحه عوض کرده باشد، اسکرول ناوبری را بازنویسی نکن. */
@@ -3579,6 +3623,38 @@ function renderFamilyPage(){
   $("#footerFamily").innerHTML = "";
   observeReveals();
 }
+
+/* ---------- Tara Media Library ---------- */
+function mediaTypeLabel(type){var k={animation:"media_animation",podcast:"media_podcast",video:"media_video",infographic:"media_infographic"};return T(k[type]||"media_title");}
+function mediaFiltered(){return (DB.media||[]).filter(function(m){return m.status==="published"&&(ST.mediaType==="all"||m.media_type===ST.mediaType)&&(ST.mediaCat==="all"||m.cat===ST.mediaCat);}).sort(function(a,b){return (a.sort_order||0)-(b.sort_order||0);});}
+function setMediaType(type){ST.mediaType=type;renderMediaPage();}
+function setMediaCat(cat){ST.mediaCat=cat;renderMediaPage();}
+function renderMediaPage(){
+  var types=["all","animation","podcast","video","infographic"];
+  $("#mediaTypeBar").innerHTML=types.map(function(type){var key=type==="all"?"media_all":({animation:"media_animation",podcast:"media_podcast",video:"media_video",infographic:"media_infographic"}[type]);return '<button class="pill '+(ST.mediaType===type?"active":"")+'" role="tab" aria-selected="'+(ST.mediaType===type?"true":"false")+'" onclick="setMediaType(\''+type+'\')">'+esc(T(key))+'</button>';}).join("");
+  $("#mediaCatBar").innerHTML='<button class="pill '+(ST.mediaCat==="all"?"active":"")+'" onclick="setMediaCat(\'all\')">'+esc(T("art_all"))+'</button>'+ART_CATS.map(function(c){return '<button class="pill '+(ST.mediaCat===c.id?"active":"")+'" onclick="setMediaCat(\''+c.id+'\')">'+c.icon+' '+esc(artCatLbl(c.id))+'</button>';}).join("");
+  var list=mediaFiltered();
+  $("#mediaWrap").innerHTML=list.length?'<div class="media-grid">'+list.map(function(m){var v=m[ST.lang]||m.fa||{},icon=m.media_type==="podcast"?"🎧":m.media_type==="video"?"▶️":m.media_type==="animation"?"🎞️":"🧩",dur=m.duration_seconds?'<span>⏱ '+esc(formatMediaDuration(m.duration_seconds))+'</span>':"";return '<button class="media-card" onclick="openMedia(\''+esc(m.id)+'\')"><div class="cover">'+(m.thumbnail?'<img src="'+esc(m.thumbnail)+'" alt="" loading="lazy">':'<div class="ph">'+icon+'</div>')+'<span class="kind">'+esc(mediaTypeLabel(m.media_type))+'</span></div><div class="body"><h3>'+esc(v.t||"")+'</h3><p>'+esc(v.d||"")+'</p><div class="foot"><span>'+esc(T("media_play"))+' ❯</span>'+dur+'</div></div></button>';}).join("")+'</div>':'<div class="empty-state"><div class="e">🎬</div><p>'+esc(T("media_empty"))+'</p></div>';
+  observeReveals();
+}
+function formatMediaDuration(seconds){var n=Math.max(0,parseInt(seconds,10)||0),h=Math.floor(n/3600),m=Math.floor((n%3600)/60),sec=n%60;return h?h+":"+String(m).padStart(2,"0")+":"+String(sec).padStart(2,"0"):m+":"+String(sec).padStart(2,"0");}
+function mediaSafeUrl(raw){var u=String(raw||"").trim();if(!u)return "";try{var p=new URL(u);return (p.protocol==="https:"||p.protocol==="http:")?p.href:"";}catch(e){return "";}}
+function mediaPlayerHtml(m){
+  var url=mediaSafeUrl(m.media_url);if(!url)return '<div class="art-note">'+esc(T("media_external"))+'</div>';
+  var type=m.media_type,low=url.toLowerCase().split("?")[0];
+  if(type==="podcast"&&/\.(mp3|m4a|aac|ogg|wav|opus)$/.test(low))return '<audio controls preload="metadata" src="'+esc(url)+'">'+esc(T("media_external"))+'</audio>';
+  if((type==="video"||type==="animation")&&/\.(mp4|webm|ogv|mov)$/.test(low))return '<video controls playsinline preload="metadata" src="'+esc(url)+'">'+esc(T("media_external"))+'</video>';
+  var yt=url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
+  if(yt&&(type==="video"||type==="animation"))return '<iframe src="https://www.youtube-nocookie.com/embed/'+yt[1]+'" title="'+esc((m[ST.lang]||m.fa||{}).t||"Tara media")+'" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>';
+  return '<a class="btn btn-primary" href="'+esc(url)+'" target="_blank" rel="noopener">'+esc(T("media_external"))+' ↗</a>';
+}
+function openMedia(id){ST.mediaCurrentId=id;go("mediaDetail");}
+function renderMediaDetailPage(){
+  var m=(DB.media||[]).find(function(x){return x.id===ST.mediaCurrentId&&x.status==="published";});
+  if(!m){$("#mediaDetailWrap").innerHTML='<div class="empty-state"><p>'+esc(T("media_empty"))+'</p><button class="btn btn-outline" onclick="go(\'media\')">'+esc(T("media_back"))+'</button></div>';return;}
+  var v=m[ST.lang]||m.fa||{},dur=m.duration_seconds?'<span>⏱ '+esc(T("media_duration"))+': '+esc(formatMediaDuration(m.duration_seconds))+'</span>':"";
+  $("#mediaDetailWrap").innerHTML='<div class="pg-backrow"><button class="pd-back" onclick="go(\'media\')" aria-label="Back">❯</button><span>'+esc(T("media_back"))+'</span><button class="pd-back home-btn" onclick="go(\'home\')" aria-label="Home">🏠</button></div><article class="media-detail"><div class="visual">'+mediaPlayerHtml(m)+'</div><div class="content"><div class="meta"><span>'+esc(mediaTypeLabel(m.media_type))+'</span><span>'+esc(artCatLbl(m.cat))+'</span>'+dur+'</div><h2>'+esc(v.t||"")+'</h2><p class="desc">'+esc(v.d||"")+'</p></div></article>';
+}
 function openArticle(id){
   var a = artById(id); if(!a) return;
   ST.artScroll = window.scrollY || window.pageYOffset || 0;
@@ -4009,6 +4085,7 @@ function admTab(t){
   if(t==="banners") admRenderBanners();
   else if(t==="specs") admRenderSpecs();
   else if(t==="articles") admRenderArticles();
+  else if(t==="media") admRenderMedia();
   else if(t==="reviews") admRenderReviews();
   else if(t==="clinic") admRenderClinic();
   else if(t==="reqs") admRenderReqs();
@@ -4221,6 +4298,29 @@ function admSaveSpec(){
   } else apply(f.img||"");
 }
 /* ---- articles tab ---- */
+
+function admRenderMedia(){
+  var html='<div class="adm-status" id="admStatusBox"></div><div class="adm-note">فقط رسانه‌های «منتشرشده» در صفحه عمومی دیده می‌شوند. فایل صوتی/ویدئویی باید روی میزبان رسانه قرار گیرد؛ لینک آن در این بخش ثبت می‌شود.</div>';
+  html+=(DB.media||[]).map(function(m){var v=m.fa||{},icon=m.media_type==="podcast"?"🎧":m.media_type==="video"?"▶️":m.media_type==="animation"?"🎞️":"🧩",st=m.status==="published"?"منتشرشده":m.status==="review"?"در انتظار بررسی":"پیش‌نویس";return '<div class="adm-item">'+(m.thumbnail?'<img src="'+esc(m.thumbnail)+'" alt="">':'<div class="th">'+icon+'</div>')+'<div class="t">'+esc(v.t||"بدون عنوان")+'<small>'+esc(mediaTypeLabel(m.media_type))+' • '+esc(artCatLbl(m.cat))+' • '+st+'</small></div><div class="acts"><button class="adm-icon-btn" onclick="admEditMedia(\''+esc(m.id)+'\')">✏️</button><button class="adm-icon-btn del" onclick="admDelMedia(\''+esc(m.id)+'\')">🗑</button></div></div>';}).join("");
+  if(ST.admForm&&ST.admForm.type==="media")html+=admMediaForm(ST.admForm.id);else html+='<button class="btn btn-primary btn-block" onclick="admNewMedia()">➕ افزودن رسانه</button>';
+  $("#admBody").innerHTML=html;
+}
+function admNewMedia(){ST.admForm={type:"media",id:null,thumbnail:""};admRenderMedia();}
+function admEditMedia(id){var m=(DB.media||[]).find(function(x){return x.id===id;});if(!m)return;ST.admForm={type:"media",id:id,thumbnail:m.thumbnail||""};admRenderMedia();}
+function admDelMedia(id){if(!confirm("این رسانه حذف شود؟"))return;DB.media=(DB.media||[]).filter(function(m){return m.id!==id;});saveDB();supaDeleteRecord("tara_media",id,"رسانه");admRenderMedia();toast("رسانه حذف شد","ok");}
+function admMediaForm(id){
+  var m=id?(DB.media||[]).find(function(x){return x.id===id;}):null,f=ST.admForm||{};
+  var types=[["animation","موشن‌گرافی و انیمیشن"],["podcast","پادکست آموزشی"],["video","ویدئوی آموزشی"],["infographic","اینفوگرافیک"]];
+  var typeOpts=types.map(function(x){return '<option value="'+x[0]+'"'+((m?m.media_type:"animation")===x[0]?" selected":"")+'>'+x[1]+'</option>';}).join("");
+  var cats=ART_CATS.map(function(c){return '<option value="'+c.id+'"'+((m?m.cat:"parents")===c.id?" selected":"")+'>'+esc(artCatLbl(c.id))+'</option>';}).join(""),thumb=f.thumbnail||"";
+  return '<div class="adm-card"><h4>'+(m?"ویرایش رسانه":"افزودن رسانه جدید")+'</h4><div class="adm-row">'+admField("عنوان فارسی","amT",m&&m.fa?m.fa.t:"")+admField("عنوان انگلیسی","amTe",m&&m.en?m.en.t:"")+'</div><div class="adm-row">'+admField("توضیح کوتاه فارسی","amD",m&&m.fa?m.fa.d:"","textarea")+admField("توضیح کوتاه انگلیسی","amDe",m&&m.en?m.en.d:"","textarea")+'</div><div class="adm-row"><div class="f-group"><label>نوع رسانه</label><select id="amType">'+typeOpts+'</select></div><div class="f-group"><label>حوزه موضوعی</label><select id="amCat">'+cats+'</select></div></div><div class="adm-row"><div class="f-group"><label>وضعیت انتشار</label><select id="amStatus"><option value="draft"'+((m?m.status:"draft")==="draft"?" selected":"")+'>پیش‌نویس</option><option value="review"'+((m?m.status:"draft")==="review"?" selected":"")+'>در انتظار بررسی</option><option value="published"'+((m?m.status:"draft")==="published"?" selected":"")+'>منتشرشده</option></select></div>'+admField("مدت‌زمان (ثانیه؛ اختیاری)","amDuration",m&&m.duration_seconds!=null?m.duration_seconds:"")+'</div>'+admField("لینک رسانه (MP4 / MP3 / YouTube / Vimeo)","amUrl",m?m.media_url:"")+'<div class="f-group"><label>کاور رسانه (تصویر یا لینک مستقیم)</label><div style="display:flex;gap:10px;align-items:center;margin-bottom:8px"><img id="amThumbPrev" src="'+esc(thumb)+'" alt="" style="width:112px;height:68px;object-fit:cover;border-radius:10px;background:var(--grad-soft);'+(thumb?"":"display:none")+'"><input type="file" id="amThumbFile" accept="image/*" style="font-size:.78rem"></div>'+admField("آدرس تصویر کاور","amThumbUrl",thumb.indexOf("data:")===0?"":thumb)+'</div><div style="display:flex;gap:8px"><button class="btn btn-primary" onclick="admSaveMedia()">ذخیره رسانه</button><button class="btn btn-outline" onclick="ST.admForm=null;admRenderMedia()">انصراف</button></div></div>';
+}
+function admSaveMedia(){
+  var f=ST.admForm;if(!f)return;var title=$("#amT").value.trim(),titleEn=$("#amTe").value.trim()||title,desc=$("#amD").value.trim(),descEn=$("#amDe").value.trim()||desc,url=$("#amUrl").value.trim(),type=$("#amType").value,cat=$("#amCat").value,status=$("#amStatus").value,durRaw=$("#amDuration").value.trim(),duration=durRaw===""?null:parseInt(durRaw,10);
+  if(!title){admStatus("عنوان فارسی را وارد کنید.",false);return;}if(durRaw!==""&&(!Number.isInteger(duration)||duration<0)){admStatus("مدت‌زمان باید عدد صحیح و غیرمنفی باشد.",false);return;}if(url&&!mediaSafeUrl(url)){admStatus("لینک رسانه باید با http یا https شروع شود.",false);return;}
+  var saveWithThumb=function(th){var m=f.id?(DB.media||[]).find(function(x){return x.id===f.id;}):null;if(!m){m={id:"media"+Date.now(),created_at:new Date().toISOString()};DB.media.unshift(m);}m.media_type=type;m.cat=cat;m.thumbnail=th||"";m.media_url=url;m.duration_seconds=duration;m.sort_order=m.sort_order||0;m.status=status;m.fa={t:title,d:desc};m.en={t:titleEn,d:descEn};m.updated_at=new Date().toISOString();saveDB();supaSyncRecord("tara_media",m,"رسانه");ST.admForm=null;admRenderMedia();if(ST.page==="media")renderMediaPage();toast("رسانه ذخیره شد","ok");};
+  var thumbUrl=$("#amThumbUrl").value.trim(),file=$("#amThumbFile").files[0];if(thumbUrl){if(!mediaSafeUrl(thumbUrl)&&thumbUrl.indexOf("data:image/")!==0){admStatus("آدرس کاور معتبر نیست.",false);return;}saveWithThumb(thumbUrl);}else if(file){fileToDataUrl(file,1000,function(data){saveWithThumb(data||f.thumbnail||"");});}else saveWithThumb(f.thumbnail||"");
+}
 function admRenderArticles(){
   var html = '<div class="adm-status" id="admStatusBox"></div>';
   html += '<div class="adm-note">'+ADM.art_hint+'</div>';
@@ -4541,9 +4641,9 @@ function supaPushReqs(){
 }
 function supaAutoPull(){
   if(!SUPA.ok) return;
-  var _snap = JSON.stringify([DB.banners, DB.specialists, DB.articles, DB.reviews, DB.clinic]);
+  var _snap = JSON.stringify([DB.banners, DB.specialists, DB.articles, DB.media, DB.reviews, DB.clinic]);
   supaPull(function(ok){
-    if(ok && JSON.stringify([DB.banners, DB.specialists, DB.articles, DB.reviews, DB.clinic]) !== _snap){
+    if(ok && JSON.stringify([DB.banners, DB.specialists, DB.articles, DB.media, DB.reviews, DB.clinic]) !== _snap){
       /* اعمال بی‌صدا: بدون رندر مجدد، بدون تغییر چیدمان، اسکرول کاربر دقیقاً سر جای خودش می‌ماند */
       ST.dirty = true;
       toast(T("data_updated"), "ok");
