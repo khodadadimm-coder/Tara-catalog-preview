@@ -472,3 +472,50 @@ body.started #bottomNav .nav-inner {
     gap: 12px;
   }
 }
+
+
+/* CATEGORY NAVIGATION: visible horizontal track on home and services page */
+.pill-bar,
+#catChips.chips {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  direction: rtl;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  white-space: nowrap;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x pan-y;
+  scrollbar-width: thin !important;
+  scrollbar-color: #1687c5 #e4edf3 !important;
+  padding-bottom: 12px;
+  box-sizing: border-box;
+}
+.pill-bar > .pill,
+#catChips.chips > .chip {
+  flex: 0 0 auto !important;
+  white-space: nowrap;
+}
+.pill-bar::-webkit-scrollbar,
+#catChips.chips::-webkit-scrollbar {
+  display: block !important;
+  height: 7px;
+}
+.pill-bar::-webkit-scrollbar-track,
+#catChips.chips::-webkit-scrollbar-track {
+  background: #e4edf3;
+  border-radius: 99px;
+}
+.pill-bar::-webkit-scrollbar-thumb,
+#catChips.chips::-webkit-scrollbar-thumb {
+  background: #1687c5;
+  border-radius: 99px;
+  border: 1px solid #e4edf3;
+}
+.pill-bar::-webkit-scrollbar-thumb:hover,
+#catChips.chips::-webkit-scrollbar-thumb:hover {
+  background: #0b659d;
+}
