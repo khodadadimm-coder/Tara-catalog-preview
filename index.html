@@ -2837,30 +2837,41 @@ function renderServices(){
     observeReveals();
     return;
   }
-  /* master control: open every area at once */
-  var allOpen = ST.openCat==="all";
-  html += '<div class="cat-allrow"><button class="cat-all'+(allOpen?" on":"")+'" onclick="setOpenCat(\''+(allOpen?"-":"all")+'\')" aria-expanded="'+(allOpen?"true":"false")+'">'+
-    '<span class="cat-ico">🗂️</span><span style="flex:1;min-width:0"><h3>'+esc(T("svc_all_open"))+' ('+num(SERVICES.length)+')</h3>'+
-    '<div class="d">'+esc(T("svc_all_open_sub"))+'</div></span>'+
-    '<span class="cat-chev">❮</span></button></div>';
-  /* one accordion card per non-empty category (real counts) */
-  html += '<div class="cat-list">'+CATS.map(function(c){
-    var items = SERVICES.filter(function(s){ return s.cat===c.id; });
-    if(!items.length) return "";   /* دسته‌ی خالی نمایش داده نمی‌شود */
-    var open = allOpen || ST.openCat===c.id;
-    return '<div class="cat-card'+(open?" open":"")+'" data-cat="'+c.id+'">'+
-      '<button class="cat-head" onclick="setOpenCat(\''+(open&&ST.openCat===c.id?"-":c.id)+'\')" aria-expanded="'+(open?"true":"false")+'">'+
+
+  /* دسته‌بندی افقی: در موبایل با لمس به چپ و راست حرکت می‌کند */
+  var activeCat = ST.openCat && ST.openCat!=="all" ? ST.openCat : "all";
+  html += '<div class="svc-category-nav" role="group" aria-label="'+esc(T("nav_services"))+'">';
+  html += '<button type="button" class="svc-category-chip'+(activeCat==="all"?" active":"")+'" onclick="setOpenCat(\'-\')" aria-pressed="'+(activeCat==="all"?"true":"false")+'">🗂️ '+esc(T("all_cats"))+'</button>';
+  CATS.forEach(function(c){
+    var count = SERVICES.filter(function(s){return s.cat===c.id;}).length;
+    if(!count) return;
+    var active = activeCat===c.id;
+    html += '<button type="button" class="svc-category-chip'+(active?" active":"")+'" onclick="setOpenCat(\''+c.id+'\')" aria-pressed="'+(active?"true":"false")+'">'+c.icon+' '+esc(L(CATNAMES[c.id]))+' <span class="svc-chip-count">'+num(count)+'</span></button>';
+  });
+  html += '</div>';
+
+  if(activeCat==="all"){
+    /* حالت همه خدمات: فقط دسته‌بندی‌ها نمایش داده می‌شوند؛ هیچ گروهی خودکار باز نیست */
+    html += '<div class="svc-all-note">'+esc(T("svc_all_open_sub"))+'</div>';
+    html += '<div class="cat-list">'+CATS.map(function(c){
+      var items = SERVICES.filter(function(s){ return s.cat===c.id; });
+      if(!items.length) return "";
+      return '<button type="button" class="svc-category-preview" onclick="setOpenCat(\''+c.id+'\')">'+
         '<span class="cat-ico">'+c.icon+'</span>'+
-        '<span class="cat-tt"><h3>'+esc(L(CATNAMES[c.id]))+(c.special?' <span class="tag spec">⭐ '+esc(T("special_badge"))+'</span>':"")+'</h3>'+
-        '<div class="d">'+esc(T("cat_desc_"+c.id))+'</div></span>'+
+        '<span class="cat-tt"><strong>'+esc(L(CATNAMES[c.id]))+'</strong><span class="d">'+esc(T("cat_desc_"+c.id))+'</span></span>'+
         '<span class="cat-count">'+esc(tpl(T("svc_n_tpl"), {n:num(items.length)}))+'</span>'+
-        '<span class="cat-chev">❮</span>'+
-      '</button>'+
-      '<div class="cat-body"><div class="cat-body-in"><div class="svc-rows">'+
-        items.map(function(s){ return svcRowHTML(s); }).join("")+
-      '</div></div></div>'+
-    '</div>';
-  }).join("")+'</div>';
+        '<span class="cat-chev">❮</span></button>';
+    }).join("")+'</div>';
+  } else {
+    var selected = catById(activeCat);
+    var items = SERVICES.filter(function(s){return s.cat===activeCat;});
+    if(selected && items.length){
+      html += '<section class="svc-selected-category">'+
+        '<div class="svc-selected-head"><span class="cat-ico">'+selected.icon+'</span><div><h3>'+esc(L(CATNAMES[selected.id]))+'</h3><p>'+esc(T("cat_desc_"+selected.id))+'</p></div><span class="cat-count">'+esc(tpl(T("svc_n_tpl"), {n:num(items.length)}))+'</span></div>'+
+        '<div class="svc-rows">'+items.map(function(s){return svcRowHTML(s);}).join("")+'</div>'+
+        '</section>';
+    }
+  }
   $("#svcSections").innerHTML = html;
   observeReveals();
 }
