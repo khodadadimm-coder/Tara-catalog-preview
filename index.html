@@ -3707,7 +3707,7 @@ function renderShowcase(){
     row.className = "showcase-categories";
     row.innerHTML = CATS.map(function(c){
       var count = SERVICES.filter(function(s){ return s.cat===c.id; }).length;
-      return '<button class="showcase-category" type="button" onclick="setPill(\\''+c.id+'\\')" aria-label="'+esc(L(CATNAMES[c.id]))+'">'+
+      return '<button class="showcase-category" type="button" onclick="setPill(\''+c.id+'\')" aria-label="'+esc(L(CATNAMES[c.id]))+'">'+
         '<span class="showcase-category-icon">'+c.icon+'</span>'+
         '<span class="showcase-category-copy"><strong>'+esc(L(CATNAMES[c.id]))+(c.special?' ⭐':'')+'</strong>'+
         '<span class="showcase-category-desc">'+esc(T("cat_desc_"+c.id))+'</span></span>'+
