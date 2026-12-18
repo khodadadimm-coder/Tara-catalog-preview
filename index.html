@@ -2212,7 +2212,7 @@ function supaPush(cb){
   var h = supaHeaders();
   var content = supaClinicContentRow();
   function artRow(a){
-    return { id:a.id, cat:a.cat||"", img:a.img||"", date:a.date||"",
+    return { id:a.id, cat:a.cat||"", content_type:a.content_type||a.kind||(a.fa&&a.fa.kind)||"articles", img:a.img||"", date:a.date||"",
              status:a.status||"review", fa:a.fa||{}, en:a.en||{} };
   }
   var sends = [
@@ -3547,7 +3547,7 @@ function artFiltered(){
   return (DB.articles||[]).filter(function(a){
     /* بخش نهم: فقط مقالات تأییدشده (published) به‌صورت عمومی نمایش داده می‌شوند */
     if(a.status==="review") return false;
-    var kind = a.kind || (a.fa && a.fa.kind) || "articles";
+    var kind = a.content_type || a.kind || (a.fa && a.fa.kind) || "articles";
     if(kind!==ST.artKind) return false;
     if(ST.artCat!=="all" && a.cat!==ST.artCat) return false;
     if(!q) return true;
@@ -4283,8 +4283,8 @@ function admArticleForm(id){
     admField(ADM.art_body_en,"aaBe",a?artBodyToText(a.en.body):"","textarea")+
     '<div class="adm-row"><div class="f-group"><label>'+ADM.art_cat+'</label><select id="aaCat">'+catOpts+'</select></div>'+
     '<div class="f-group"><label>'+esc(T("art_kind_label"))+'</label><select id="aaKind">'+
-      '<option value="articles"'+(!a || (a.kind || (a.fa&&a.fa.kind) || "articles")==="articles"?" selected":"")+'>'+esc(T("art_tab_articles"))+'</option>'+
-      '<option value="family"'+(a && (a.kind || (a.fa&&a.fa.kind))==="family"?" selected":"")+'>'+esc(T("art_tab_family"))+'</option></select></div></div>'+
+      '<option value="articles"'+(!a || (a.content_type || a.kind || (a.fa&&a.fa.kind) || "articles")==="articles"?" selected":"")+'>'+esc(T("art_tab_articles"))+'</option>'+
+      '<option value="family"'+(a && (a.content_type || a.kind || (a.fa&&a.fa.kind))==="family"?" selected":"")+'>'+esc(T("art_tab_family"))+'</option></select></div></div>'+
     '<div class="adm-row"><div class="f-group"><label>'+ADM.art_status+'</label><select id="aaSt">'+
       '<option value="review"'+(a&&a.status!=="published"?" selected":"")+'>'+ADM.art_rev+'</option>'+
       '<option value="published"'+(a&&a.status==="published"?" selected":"")+'>'+ADM.art_pub+'</option></select></div></div>'+
@@ -4313,17 +4313,17 @@ function admSaveArticle(){
       var a = artById(f.id);
       a.fa={t:t,d:dsc,intro:intro,body:body,services:svc,kind:kind};
       a.en={t:te,d:dsce,intro:introE,body:(bodyE.length?bodyE:body),services:svc,kind:kind};
-      a.kind=kind; a.cat=cat; a.status=st; a.date=date||a.date;
+      a.kind=kind; a.content_type=kind; a.cat=cat; a.status=st; a.date=date||a.date;
       savedArticle=a;
     } else {
-      savedArticle={ id:"art"+Date.now(), cat:cat, kind:kind, img:imgFinal, date:date||"2026-01-01", status:st,
+      savedArticle={ id:"art"+Date.now(), cat:cat, kind:kind, content_type:kind, img:imgFinal, date:date||"2026-01-01", status:st,
         fa:{t:t,d:dsc,intro:intro,body:body,services:svc,kind:kind}, en:{t:te,d:dsce,intro:introE,body:(bodyE.length?bodyE:body),services:svc,kind:kind} };
       DB.articles.unshift(savedArticle);
     }
     DB.meta = DB.meta || {};
     DB.meta.articlesInitialized = true;
     saveDB(); supaSyncRecord("tara_articles",{
-      id:savedArticle.id,cat:savedArticle.cat||"",img:savedArticle.img||"",date:savedArticle.date||"",
+      id:savedArticle.id,cat:savedArticle.cat||"",content_type:savedArticle.content_type||savedArticle.kind||"articles",img:savedArticle.img||"",date:savedArticle.date||"",
       status:savedArticle.status||"review",fa:savedArticle.fa||{},en:savedArticle.en||{}
     },"مقاله"); ST.admForm=null; renderArticlesRow(); renderFamilyPage(); admRenderArticles(); toast(ADM.saved,"ok");
   };
