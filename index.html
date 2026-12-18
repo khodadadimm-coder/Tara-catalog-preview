@@ -980,6 +980,7 @@ body.started #bottomNav{display:flex}
     <div class="svc-toolbar">
       <input type="search" id="svcSearch" data-i18n-ph="svc_search_ph2" placeholder="جست‌وجو در خدمات…" autocomplete="off">
     </div>
+    <div class="chips" id="catChips" role="tablist" aria-label="دسته‌بندی خدمات"></div>
     <div id="svcSections"></div>
   </main>
 
@@ -2804,8 +2805,12 @@ function setOpenCat(id){
   renderServices();
 }
 function openCatFromAbout(cid){
-  ST.openCat = cid;
+  ST.filter = cid;
+  ST.query = "";
+  var searchInput = $("#svcSearch");
+  if(searchInput) searchInput.value = "";
   go("services");
+  renderChips();
   renderServices();
   window.scrollTo({top:0, left:0, behavior:"instant"});
 }
@@ -2823,44 +2828,27 @@ function svcRowHTML(s, small){
     '</div>';
 }
 function renderServices(){
-  var q = ST.query;
+  var list = filteredServices();
   var html = '';
-  if(q){
-    /* search mode: flat results across all categories */
-    var list = filteredServices();
+  if(ST.query){
     html += '<div class="svc-search-res"><div class="lbl">'+
-      (list.length ? esc(tpl(T("results_found_tpl"), {n:num(list.length), q:q})) : "")+'</div>'+
+      (list.length ? esc(tpl(T("results_found_tpl"), {n:num(list.length), q:ST.query})) : "")+'</div>'+
       (list.length ? '<div class="svc-rows">'+list.map(function(s){ return svcRowHTML(s); }).join("")+'</div>'
         : '<div class="empty-state"><div class="e">🔍</div><p><b>'+esc(T("empty_t"))+'</b><br>'+esc(T("empty_d"))+'</p></div>')+
       '</div>';
-    $("#svcSections").innerHTML = html;
-    observeReveals();
-    return;
+  } else {
+    if(ST.filter!=="all"){
+      var selectedCat = catById(ST.filter);
+      if(selectedCat){
+        html += '<div class="cat-section-title"><span class="e">'+selectedCat.icon+'</span><span>'+esc(L(CATNAMES[selectedCat.id]))+'</span><span class="cnt">'+num(list.length)+'</span></div>';
+      }
+    } else {
+      html += '<div class="results-count">'+esc(tpl(T("svc_n_tpl"), {n:num(list.length)}))+'</div>';
+    }
+    html += list.length
+      ? '<div class="svc-rows">'+list.map(function(s){ return svcRowHTML(s); }).join("")+'</div>'
+      : '<div class="empty-state"><div class="e">🗂️</div><p>'+esc(T("empty_t"))+'</p></div>';
   }
-  /* master control: open every area at once */
-  var allOpen = ST.openCat==="all";
-  html += '<div class="cat-allrow"><button class="cat-all'+(allOpen?" on":"")+'" onclick="setOpenCat(\''+(allOpen?"-":"all")+'\')" aria-expanded="'+(allOpen?"true":"false")+'">'+
-    '<span class="cat-ico">🗂️</span><span style="flex:1;min-width:0"><h3>'+esc(T("svc_all_open"))+' ('+num(SERVICES.length)+')</h3>'+
-    '<div class="d">'+esc(T("svc_all_open_sub"))+'</div></span>'+
-    '<span class="cat-chev">❮</span></button></div>';
-  /* one accordion card per non-empty category (real counts) */
-  html += '<div class="cat-list">'+CATS.map(function(c){
-    var items = SERVICES.filter(function(s){ return s.cat===c.id; });
-    if(!items.length) return "";   /* دسته‌ی خالی نمایش داده نمی‌شود */
-    var open = allOpen || ST.openCat===c.id;
-    return '<div class="cat-card'+(open?" open":"")+'" data-cat="'+c.id+'">'+
-      '<button class="cat-head" onclick="setOpenCat(\''+(open&&ST.openCat===c.id?"-":c.id)+'\')" aria-expanded="'+(open?"true":"false")+'">'+
-        '<span class="cat-ico">'+c.icon+'</span>'+
-        '<span class="cat-tt"><h3>'+esc(L(CATNAMES[c.id]))+(c.special?' <span class="tag spec">⭐ '+esc(T("special_badge"))+'</span>':"")+'</h3>'+
-        '<div class="d">'+esc(T("cat_desc_"+c.id))+'</div></span>'+
-        '<span class="cat-count">'+esc(tpl(T("svc_n_tpl"), {n:num(items.length)}))+'</span>'+
-        '<span class="cat-chev">❮</span>'+
-      '</button>'+
-      '<div class="cat-body"><div class="cat-body-in"><div class="svc-rows">'+
-        items.map(function(s){ return svcRowHTML(s); }).join("")+
-      '</div></div></div>'+
-    '</div>';
-  }).join("")+'</div>';
   $("#svcSections").innerHTML = html;
   observeReveals();
 }
