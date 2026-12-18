@@ -888,8 +888,6 @@ body.started #bottomNav{display:flex}
 <link rel="stylesheet" href="./tara-responsive-layout.css">
 </head>
 <body>
-</head>
-<body>
 
 <!-- ============ SPLASH (Dark Glassmorphism) ============ -->
 <div id="splash" role="dialog" aria-label="Welcome">
@@ -925,27 +923,7 @@ body.started #bottomNav{display:flex}
       <button id="langToggle" aria-label="Change language"><span class="flag">🇬🇧</span><span id="langToggleLbl">EN</span></button>
     </div>
   </header>
-  <!-- ============ BOTTOM NAV ============ -->
-  <nav id="bottomNav" aria-label="Main navigation">
-    <div class="nav-inner">
-      <button class="nav-item active" data-page="home" onclick="go('home')">
-        <svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.8V21h14V9.8"/><path d="M9.5 21v-6h5v6"/></svg>
-        <span data-i18n="nav_home">خانه</span>
-      </button>
-      <button class="nav-item" data-page="services" onclick="go('services')">
-        <svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>
-        <span data-i18n="nav_services">خدمات کلینیک</span>
-      </button>
-      <button class="nav-item" data-page="guide" onclick="go('guide')">
-        <svg viewBox="0 0 24 24"><path d="M12 3c.4 3.2 1.6 5.6 3 7 1.5 1.5 3.8 2.6 7 3-3.2.4-5.5 1.5-7 3-1.4 1.4-2.6 3.8-3 7-.4-3.2-1.6-5.6-3-7-1.5-1.5-3.8-2.6-7-3 3.2-.4 5.5-1.5 7-3 1.4-1.4 2.6-3.8 3-7z"/></svg>
-        <span data-i18n="nav_guide">راهنمای هوشمند</span>
-      </button>
-      <button class="nav-item" data-page="contact" onclick="go('contact')">
-        <svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><path d="M9 14.5c.7 1.8 2.4 3.2 4.5 3.5" opacity=".9"/></svg>
-        <span data-i18n="nav_contact">نوبت / تماس</span>
-      </button>
-    </div>
-  </nav>
+
 
   <!-- ============ PAGE: HOME ============ -->
   <main id="page-home" class="page active">
@@ -1112,6 +1090,28 @@ body.started #bottomNav{display:flex}
   <main id="page-article" class="page">
     <div id="articleWrap"></div>
   </main>
+
+  <!-- ============ BOTTOM NAV ============ -->
+  <nav id="bottomNav" aria-label="Main navigation">
+    <div class="nav-inner">
+      <button class="nav-item active" data-page="home" onclick="go('home')">
+        <svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.8V21h14V9.8"/><path d="M9.5 21v-6h5v6"/></svg>
+        <span data-i18n="nav_home">خانه</span>
+      </button>
+      <button class="nav-item" data-page="services" onclick="go('services')">
+        <svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>
+        <span data-i18n="nav_services">خدمات کلینیک</span>
+      </button>
+      <button class="nav-item" data-page="guide" onclick="go('guide')">
+        <svg viewBox="0 0 24 24"><path d="M12 3c.4 3.2 1.6 5.6 3 7 1.5 1.5 3.8 2.6 7 3-3.2.4-5.5 1.5-7 3-1.4 1.4-2.6 3.8-3 7-.4-3.2-1.6-5.6-3-7-1.5-1.5-3.8-2.6-7-3 3.2-.4 5.5-1.5 7-3 1.4-1.4 2.6-3.8 3-7z"/></svg>
+        <span data-i18n="nav_guide">راهنمای هوشمند</span>
+      </button>
+      <button class="nav-item" data-page="contact" onclick="go('contact')">
+        <svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><path d="M9 14.5c.7 1.8 2.4 3.2 4.5 3.5" opacity=".9"/></svg>
+        <span data-i18n="nav_contact">نوبت / تماس</span>
+      </button>
+    </div>
+  </nav>
 
   <!-- ============ DETAIL SHEET ============ -->
   <div class="overlay" id="sheetOverlay" onclick="closeSheet()"></div>
@@ -4581,5 +4581,3 @@ function bindAdmin(){
 </script>
 </body>
 </html>
-
-<!-- GitHub write-access verification: harmless test marker -->
