@@ -796,6 +796,18 @@ body.started #bottomNav{display:flex}
 .art-note{font-size:.72rem;color:var(--ink-3);background:#fbfdfe;border:1px dashed var(--line);border-radius:10px;padding:9px 12px;margin-top:14px;line-height:1.9}
 
 /* ================= Tara Media Library ================= */
+.home-media-intro{margin:0 16px 12px;color:var(--muted);font-size:.88rem;line-height:1.9}
+.home-media-empty{display:flex;align-items:center;gap:12px;margin:0 16px;padding:16px;border:1px solid var(--line);border-radius:15px;background:var(--surface);color:var(--muted);font-size:.84rem;line-height:1.8}
+.home-media-empty>span{font-size:1.8rem}
+.home-media-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 16px}
+.home-media-card{display:flex;flex-direction:column;text-align:right;overflow:hidden;border:1px solid var(--line);border-radius:16px;background:var(--surface);box-shadow:var(--shadow-sm)}
+.home-media-card .cover{display:grid;place-items:center;aspect-ratio:16/9;background:var(--grad-soft);overflow:hidden;font-size:2rem}
+.home-media-card .cover img{width:100%;height:100%;object-fit:cover}
+.home-media-card .info{display:flex;flex-direction:column;gap:5px;padding:10px}
+.home-media-card small{color:var(--accent);font-size:.68rem}
+.home-media-card b{font-size:.82rem;line-height:1.6}
+.home-media-card .info>span{font-size:.72rem;color:var(--muted);line-height:1.6}
+@media(max-width:650px){.home-media-grid{grid-template-columns:1fr}.home-media-card{flex-direction:row;align-items:stretch}.home-media-card .cover{width:38%;aspect-ratio:1/1;flex:none}.home-media-card .info{flex:1;justify-content:center}}
 .media-grid{display:grid;grid-template-columns:1fr;gap:13px;padding:10px 16px 24px}
 @media(min-width:620px){.media-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(min-width:1050px){.media-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
@@ -983,7 +995,10 @@ body.started #bottomNav{display:flex}
       <div class="sec-head"><span class="ico">⭐</span><h2 data-i18n="rev_title">تجربه خانواده‌های تارا</h2><span class="line"></span></div>
       <div id="homeReviews"></div>
     </section>
-
+    <section class="section home-media-section">
+      <div class="sec-head"><span class="ico">🎬</span><h2 data-i18n="media_title">رسانه و آموزش تارا</h2><span class="line"></span><button class="more" onclick="go('media')" data-i18n="media_home_more">مشاهده همه رسانه‌ها ❮</button></div>
+      <div id="homeMedia"></div>
+    </section>
     <section class="section">
       <div class="sec-head"><span class="ico">📚</span><h2 data-i18n="family_title">راهنمای خانواده‌ها</h2><span class="line"></span>
         <button class="more" onclick="go('family')" data-i18n="family_more">همه مقاله‌ها ❮</button></div>
@@ -1113,7 +1128,7 @@ body.started #bottomNav{display:flex}
   <main id="page-media" class="page">
     <div class="pg-backrow"><button class="pd-back" onclick="go('home')" aria-label="Back">❯</button><span data-i18n="back_home">بازگشت</span><button class="pd-back home-btn" onclick="go('home')" aria-label="Home" title="خانه">🏠</button></div>
     <div class="svc-page-head"><h2 data-i18n="media_title">رسانه و آموزش تارا</h2><p data-i18n="media_sub">موشن‌گرافی، انیمیشن، پادکست و ویدئوهای آموزشی</p></div>
-    <div class="svc-toolbar"><div class="pill-bar" id="mediaTypeBar" role="tablist" aria-label="نوع رسانه"></div><div class="pill-bar" id="mediaCatBar" role="tablist" aria-label="حوزه موضوعی"></div></div>
+    <div class="svc-toolbar"><div class="pill-bar" id="mediaTypeBar" role="tablist" aria-label="نوع رسانه"></div></div>
     <div id="mediaWrap"></div>
   </main>
   <main id="page-mediaDetail" class="page"><div id="mediaDetailWrap"></div></main>
@@ -1802,8 +1817,8 @@ function clinicVal(field, lang){
   if(field==="about") return T("about_text");
   return T(field==="addr" ? "c_addr_v" : "c_hours_v");
 }
-Object.assign(I18N.fa, { spec_edu_f:"رشته", spec_edu_u:"دانشگاه", media_title:"رسانه و آموزش تارا", media_sub:"موشن‌گرافی، انیمیشن، پادکست و ویدئوهای آموزشی در مسیر رشد و توانمندی", media_all:"همه رسانه‌ها", media_topics_all:"همه موضوعات", media_animation:"موشن‌گرافی و انیمیشن", media_podcast:"پادکست‌های آموزشی", media_video:"ویدئوهای آموزشی", media_infographic:"اینفوگرافیک و محتوای تصویری", media_empty:"هنوز محتوایی در این بخش منتشر نشده است. به‌زودی رسانه‌های آموزشی تارا را اینجا خواهید دید.", media_play:"مشاهده / پخش", media_duration:"مدت", media_back:"بازگشت به رسانه‌ها", media_external:"پخش رسانه در وب‌سایت میزبان", mc_m_assess:"شناخت و ارزیابی", mc_m_communication:"گفتار و ارتباط", mc_m_sensory:"حس و حرکت", mc_m_development:"بازی و رشد کودک", mc_m_family:"آموزش خانواده" });
-Object.assign(I18N.en, { spec_edu_f:"Field of study", spec_edu_u:"University", media_title:"Tara Media & Learning", media_sub:"Animations, podcasts and educational videos for growth and empowerment", media_all:"All media", media_topics_all:"All topics", media_animation:"Motion graphics & animation", media_podcast:"Educational podcasts", media_video:"Educational videos", media_infographic:"Infographics & visual content", media_empty:"No media has been published here yet. Tara's educational media will appear soon.", media_play:"Watch / Listen", media_duration:"Duration", media_back:"Back to media", media_external:"Play on the media host website", mc_m_assess:"Assessment & understanding", mc_m_communication:"Speech & communication", mc_m_sensory:"Sensory & movement", mc_m_development:"Play & child development", mc_m_family:"Family education" });
+Object.assign(I18N.fa, { media_home_more:"مشاهده همه رسانه‌ها ❮", media_home_intro:"ویدئوها، پادکست‌ها و محتوای تصویری آموزشی تارا؛ همراهی کاربردی برای والدین و خانواده‌ها.", media_home_empty:"به‌زودی محتوای آموزشی و رسانه‌های تازه تارا در این بخش قرار می‌گیرند.", spec_edu_f:"رشته", spec_edu_u:"دانشگاه", media_title:"رسانه و آموزش تارا", media_sub:"موشن‌گرافی، انیمیشن، پادکست و ویدئوهای آموزشی در مسیر رشد و توانمندی", media_all:"همه رسانه‌ها", media_topics_all:"همه موضوعات", media_animation:"موشن‌گرافی و انیمیشن", media_podcast:"پادکست‌های آموزشی", media_video:"ویدئوهای آموزشی", media_infographic:"اینفوگرافیک و محتوای تصویری", media_empty:"هنوز محتوایی در این بخش منتشر نشده است. به‌زودی رسانه‌های آموزشی تارا را اینجا خواهید دید.", media_play:"مشاهده / پخش", media_duration:"مدت", media_back:"بازگشت به رسانه‌ها", media_external:"پخش رسانه در وب‌سایت میزبان", mc_m_assess:"شناخت و ارزیابی", mc_m_communication:"گفتار و ارتباط", mc_m_sensory:"حس و حرکت", mc_m_development:"بازی و رشد کودک", mc_m_family:"آموزش خانواده" });
+Object.assign(I18N.en, { media_home_more:"Explore all media ❮", media_home_intro:"Tara's educational videos, podcasts and visual content — practical support for parents and families.", media_home_empty:"New educational media from Tara will appear here soon.", spec_edu_f:"Field of study", spec_edu_u:"University", media_title:"Tara Media & Learning", media_sub:"Animations, podcasts and educational videos for growth and empowerment", media_all:"All media", media_topics_all:"All topics", media_animation:"Motion graphics & animation", media_podcast:"Educational podcasts", media_video:"Educational videos", media_infographic:"Infographics & visual content", media_empty:"No media has been published here yet. Tara's educational media will appear soon.", media_play:"Watch / Listen", media_duration:"Duration", media_back:"Back to media", media_external:"Play on the media host website", mc_m_assess:"Assessment & understanding", mc_m_communication:"Speech & communication", mc_m_sensory:"Sensory & movement", mc_m_development:"Play & child development", mc_m_family:"Family education" });
 
 /* ---------- admin strings (فارسی — ابزار داخلی) ---------- */
 var ADM = {
@@ -2796,6 +2811,7 @@ function renderAll(preserveScroll){
   renderContactQuick();
   renderReviews();
   renderArticlesRow();
+  renderHomeMedia();
   if(ST.page==="media") renderMediaPage();
   if(ST.page==="mediaDetail") renderMediaDetailPage();
   if(keep && (sx || sy)){
@@ -3637,16 +3653,23 @@ function renderFamilyPage(){
 
 /* ---------- Tara Media Library ---------- */
 function mediaTypeLabel(type){var k={animation:"media_animation",podcast:"media_podcast",video:"media_video",infographic:"media_infographic"};return T(k[type]||"media_title");}
-function mediaFiltered(){return (DB.media||[]).filter(function(m){return m.status==="published"&&(ST.mediaType==="all"||m.media_type===ST.mediaType)&&(ST.mediaCat==="all"||m.cat===ST.mediaCat);}).sort(function(a,b){return (a.sort_order||0)-(b.sort_order||0);});}
+function mediaFiltered(){return (DB.media||[]).filter(function(m){return m.status==="published"&&(ST.mediaType==="all"||m.media_type===ST.mediaType);}).sort(function(a,b){return (a.sort_order||0)-(b.sort_order||0);});}
 function setMediaType(type){ST.mediaType=type;renderMediaPage();}
 function setMediaCat(cat){ST.mediaCat=cat;renderMediaPage();}
 function renderMediaPage(){
   var types=["all","animation","podcast","video","infographic"];
   $("#mediaTypeBar").innerHTML=types.map(function(type){var key=type==="all"?"media_all":({animation:"media_animation",podcast:"media_podcast",video:"media_video",infographic:"media_infographic"}[type]);return '<button class="pill '+(ST.mediaType===type?"active":"")+'" role="tab" aria-selected="'+(ST.mediaType===type?"true":"false")+'" onclick="setMediaType(\''+type+'\')">'+esc(T(key))+'</button>';}).join("");
-  $("#mediaCatBar").innerHTML='<button class="pill '+(ST.mediaCat==="all"?"active":"")+'" onclick="setMediaCat(\'all\')">'+esc(T("media_topics_all"))+'</button>'+MEDIA_CATS.map(function(c){return '<button class="pill '+(ST.mediaCat===c.id?"active":"")+'" onclick="setMediaCat(\''+c.id+'\')">'+c.icon+' '+esc(mediaCatLabel(c.id))+'</button>';}).join("");
+  /* فیلتر موضوعی از این صفحه حذف شده است؛ فقط نوع رسانه نمایش داده می‌شود. */
   var list=mediaFiltered();
   $("#mediaWrap").innerHTML=list.length?'<div class="media-grid">'+list.map(function(m){var v=m[ST.lang]||m.fa||{},icon=m.media_type==="podcast"?"🎧":m.media_type==="video"?"▶️":m.media_type==="animation"?"🎞️":"🧩",dur=m.duration_seconds?'<span>⏱ '+esc(formatMediaDuration(m.duration_seconds))+'</span>':"";return '<button class="media-card" onclick="openMedia(\''+esc(m.id)+'\')"><div class="cover">'+(m.thumbnail?'<img src="'+esc(m.thumbnail)+'" alt="" loading="lazy">':'<div class="ph">'+icon+'</div>')+'<span class="kind">'+esc(mediaTypeLabel(m.media_type))+'</span></div><div class="body"><h3>'+esc(v.t||"")+'</h3><p>'+esc(v.d||"")+'</p><div class="foot"><span>'+esc(T("media_play"))+' ❯</span>'+dur+'</div></div></button>';}).join("")+'</div>':'<div class="empty-state"><div class="e">🎬</div><p>'+esc(T("media_empty"))+'</p></div>';
   observeReveals();
+}
+function renderHomeMedia(){
+  var box=$("#homeMedia");if(!box)return;
+  var list=(DB.media||[]).filter(function(m){return m.status==="published";}).sort(function(a,b){return (b.updated_at||b.created_at||"").localeCompare(a.updated_at||a.created_at||"");}).slice(0,3);
+  var intro='<p class="home-media-intro">'+esc(T("media_home_intro"))+'</p>';
+  if(!list.length){box.innerHTML=intro+'<div class="home-media-empty"><span>🎬</span><p>'+esc(T("media_home_empty"))+'</p></div>';return;}
+  box.innerHTML=intro+'<div class="home-media-grid">'+list.map(function(m){var v=m[ST.lang]||m.fa||{},ic=m.media_type==="podcast"?"🎧":m.media_type==="video"?"▶️":m.media_type==="animation"?"🎞️":"🧩";return '<button class="home-media-card" onclick="openMedia(&quot;'+esc(m.id)+'&quot;)"><span class="cover">'+(m.thumbnail?'<img src="'+esc(m.thumbnail)+'" alt="" loading="lazy">':'<span class="ph">'+ic+'</span>')+'</span><span class="info"><small>'+esc(mediaTypeLabel(m.media_type))+'</small><b>'+esc(v.t||"")+'</b><span>'+esc(v.d||"")+'</span></span></button>';}).join("")+'</div>';
 }
 function formatMediaDuration(seconds){var n=Math.max(0,parseInt(seconds,10)||0),h=Math.floor(n/3600),m=Math.floor((n%3600)/60),sec=n%60;return h?h+":"+String(m).padStart(2,"0")+":"+String(sec).padStart(2,"0"):m+":"+String(sec).padStart(2,"0");}
 function mediaSafeUrl(raw){var u=String(raw||"").trim();if(!u)return "";try{var p=new URL(u);return (p.protocol==="https:"||p.protocol==="http:")?p.href:"";}catch(e){return "";}}
@@ -4324,11 +4347,11 @@ function admMediaForm(id){
   var m=id?(DB.media||[]).find(function(x){return x.id===id;}):null,f=ST.admForm||{};
   var types=[["animation","موشن‌گرافی و انیمیشن"],["podcast","پادکست آموزشی"],["video","ویدئوی آموزشی"],["infographic","اینفوگرافیک"]];
   var typeOpts=types.map(function(x){return '<option value="'+x[0]+'"'+((m?m.media_type:"animation")===x[0]?" selected":"")+'>'+x[1]+'</option>';}).join("");
-  var cats=MEDIA_CATS.map(function(c){return '<option value="'+c.id+'"'+((m?m.cat:"m_family")===c.id?" selected":"")+'>'+esc(mediaCatLabel(c.id))+'</option>';}).join(""),thumb=f.thumbnail||"";
-  return '<div class="adm-card"><h4>'+(m?"ویرایش رسانه":"افزودن رسانه جدید")+'</h4><div class="adm-row">'+admField("عنوان فارسی","amT",m&&m.fa?m.fa.t:"")+admField("عنوان انگلیسی","amTe",m&&m.en?m.en.t:"")+'</div><div class="adm-row">'+admField("توضیح کوتاه فارسی","amD",m&&m.fa?m.fa.d:"","textarea")+admField("توضیح کوتاه انگلیسی","amDe",m&&m.en?m.en.d:"","textarea")+'</div><div class="adm-row"><div class="f-group"><label>نوع رسانه</label><select id="amType">'+typeOpts+'</select></div><div class="f-group"><label>حوزه موضوعی</label><select id="amCat">'+cats+'</select></div></div><div class="adm-row"><div class="f-group"><label>وضعیت انتشار</label><select id="amStatus"><option value="draft"'+((m?m.status:"draft")==="draft"?" selected":"")+'>پیش‌نویس</option><option value="review"'+((m?m.status:"draft")==="review"?" selected":"")+'>در انتظار بررسی</option><option value="published"'+((m?m.status:"draft")==="published"?" selected":"")+'>منتشرشده</option></select></div>'+admField("مدت‌زمان (ثانیه؛ اختیاری)","amDuration",m&&m.duration_seconds!=null?m.duration_seconds:"")+'</div>'+admField("لینک رسانه (MP4 / MP3 / YouTube / Vimeo)","amUrl",m?m.media_url:"")+'<div class="f-group"><label>کاور رسانه (تصویر یا لینک مستقیم)</label><div style="display:flex;gap:10px;align-items:center;margin-bottom:8px"><img id="amThumbPrev" src="'+esc(thumb)+'" alt="" style="width:112px;height:68px;object-fit:cover;border-radius:10px;background:var(--grad-soft);'+(thumb?"":"display:none")+'"><input type="file" id="amThumbFile" accept="image/*" style="font-size:.78rem"></div>'+admField("آدرس تصویر کاور","amThumbUrl",thumb.indexOf("data:")===0?"":thumb)+'</div><div style="display:flex;gap:8px"><button class="btn btn-primary" onclick="admSaveMedia()">ذخیره رسانه</button><button class="btn btn-outline" onclick="ST.admForm=null;admRenderMedia()">انصراف</button></div></div>';
+  var thumb=f.thumbnail||"";
+  return '<div class="adm-card"><h4>'+(m?"ویرایش رسانه":"افزودن رسانه جدید")+'</h4><div class="adm-row">'+admField("عنوان فارسی","amT",m&&m.fa?m.fa.t:"")+admField("عنوان انگلیسی","amTe",m&&m.en?m.en.t:"")+'</div><div class="adm-row">'+admField("توضیح کوتاه فارسی","amD",m&&m.fa?m.fa.d:"","textarea")+admField("توضیح کوتاه انگلیسی","amDe",m&&m.en?m.en.d:"","textarea")+'</div><div class="adm-row"><div class="f-group"><label>نوع رسانه</label><select id="amType">'+typeOpts+'</select></div></div><div class="adm-row"><div class="f-group"><label>وضعیت انتشار</label><select id="amStatus"><option value="draft"'+((m?m.status:"draft")==="draft"?" selected":"")+'>پیش‌نویس</option><option value="review"'+((m?m.status:"draft")==="review"?" selected":"")+'>در انتظار بررسی</option><option value="published"'+((m?m.status:"draft")==="published"?" selected":"")+'>منتشرشده</option></select></div>'+admField("مدت‌زمان (ثانیه؛ اختیاری)","amDuration",m&&m.duration_seconds!=null?m.duration_seconds:"")+'</div>'+admField("لینک رسانه (MP4 / MP3 / YouTube / Vimeo)","amUrl",m?m.media_url:"")+'<div class="f-group"><label>کاور رسانه (تصویر یا لینک مستقیم)</label><div style="display:flex;gap:10px;align-items:center;margin-bottom:8px"><img id="amThumbPrev" src="'+esc(thumb)+'" alt="" style="width:112px;height:68px;object-fit:cover;border-radius:10px;background:var(--grad-soft);'+(thumb?"":"display:none")+'"><input type="file" id="amThumbFile" accept="image/*" style="font-size:.78rem"></div>'+admField("آدرس تصویر کاور","amThumbUrl",thumb.indexOf("data:")===0?"":thumb)+'</div><div style="display:flex;gap:8px"><button class="btn btn-primary" onclick="admSaveMedia()">ذخیره رسانه</button><button class="btn btn-outline" onclick="ST.admForm=null;admRenderMedia()">انصراف</button></div></div>';
 }
 function admSaveMedia(){
-  var f=ST.admForm;if(!f)return;var title=$("#amT").value.trim(),titleEn=$("#amTe").value.trim()||title,desc=$("#amD").value.trim(),descEn=$("#amDe").value.trim()||desc,url=$("#amUrl").value.trim(),type=$("#amType").value,cat=$("#amCat").value,status=$("#amStatus").value,durRaw=$("#amDuration").value.trim(),duration=durRaw===""?null:parseInt(durRaw,10);
+  var f=ST.admForm;if(!f)return;var title=$("#amT").value.trim(),titleEn=$("#amTe").value.trim()||title,desc=$("#amD").value.trim(),descEn=$("#amDe").value.trim()||desc,url=$("#amUrl").value.trim(),type=$("#amType").value,cat="",status=$("#amStatus").value,durRaw=$("#amDuration").value.trim(),duration=durRaw===""?null:parseInt(durRaw,10);
   if(!title){admStatus("عنوان فارسی را وارد کنید.",false);return;}if(durRaw!==""&&(!Number.isInteger(duration)||duration<0)){admStatus("مدت‌زمان باید عدد صحیح و غیرمنفی باشد.",false);return;}if(url&&!mediaSafeUrl(url)){admStatus("لینک رسانه باید با http یا https شروع شود.",false);return;}
   var saveWithThumb=function(th){var m=f.id?(DB.media||[]).find(function(x){return x.id===f.id;}):null;if(!m){m={id:"media"+Date.now(),created_at:new Date().toISOString()};DB.media.unshift(m);}m.media_type=type;m.cat=cat;m.thumbnail=th||"";m.media_url=url;m.duration_seconds=duration;m.sort_order=m.sort_order||0;m.status=status;m.fa={t:title,d:desc};m.en={t:titleEn,d:descEn};m.updated_at=new Date().toISOString();saveDB();var canSync=SUPA.ok&&!!SUPA.token;supaSyncRecord("tara_media",m,"رسانه",function(ok,msg){if(ok)toast("رسانه در Supabase ذخیره شد","ok");else if(canSync)toast("رسانه محلی ذخیره شد؛ "+msg,"err");});ST.admForm=null;admRenderMedia();if(ST.page==="media")renderMediaPage();if(!canSync)toast("رسانه به‌صورت محلی ذخیره شد؛ برای ثبت آنلاین وارد پنل مدیریت شوید.","ok");};
   var thumbUrl=$("#amThumbUrl").value.trim(),file=$("#amThumbFile").files[0];if(file){fileToDataUrl(file,1000,function(data){saveWithThumb(data||f.thumbnail||"");});}else if(thumbUrl){if(!mediaSafeUrl(thumbUrl)&&thumbUrl.indexOf("data:image/")!==0){admStatus("آدرس کاور معتبر نیست.",false);return;}saveWithThumb(thumbUrl);}else saveWithThumb(f.thumbnail||"");
