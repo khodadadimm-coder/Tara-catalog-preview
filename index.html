@@ -3642,6 +3642,7 @@ function mediaSafeUrl(raw){var u=String(raw||"").trim();if(!u)return "";try{var 
 function mediaPlayerHtml(m){
   var url=mediaSafeUrl(m.media_url);if(!url)return '<div class="art-note">'+esc(T("media_external"))+'</div>';
   var type=m.media_type,low=url.toLowerCase().split("?")[0];
+  if(type==="infographic"&&/\.(png|jpe?g|webp|gif|svg)$/.test(low))return '<img src="'+esc(url)+'" alt="'+esc((m[ST.lang]||m.fa||{}).t||"")+'" style="width:100%;height:auto;max-height:75vh;object-fit:contain">';
   if(type==="podcast"&&/\.(mp3|m4a|aac|ogg|wav|opus)$/.test(low))return '<audio controls preload="metadata" src="'+esc(url)+'">'+esc(T("media_external"))+'</audio>';
   if((type==="video"||type==="animation")&&/\.(mp4|webm|ogv|mov)$/.test(low))return '<video controls playsinline preload="metadata" src="'+esc(url)+'">'+esc(T("media_external"))+'</video>';
   var yt=url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
@@ -4319,7 +4320,7 @@ function admSaveMedia(){
   var f=ST.admForm;if(!f)return;var title=$("#amT").value.trim(),titleEn=$("#amTe").value.trim()||title,desc=$("#amD").value.trim(),descEn=$("#amDe").value.trim()||desc,url=$("#amUrl").value.trim(),type=$("#amType").value,cat=$("#amCat").value,status=$("#amStatus").value,durRaw=$("#amDuration").value.trim(),duration=durRaw===""?null:parseInt(durRaw,10);
   if(!title){admStatus("عنوان فارسی را وارد کنید.",false);return;}if(durRaw!==""&&(!Number.isInteger(duration)||duration<0)){admStatus("مدت‌زمان باید عدد صحیح و غیرمنفی باشد.",false);return;}if(url&&!mediaSafeUrl(url)){admStatus("لینک رسانه باید با http یا https شروع شود.",false);return;}
   var saveWithThumb=function(th){var m=f.id?(DB.media||[]).find(function(x){return x.id===f.id;}):null;if(!m){m={id:"media"+Date.now(),created_at:new Date().toISOString()};DB.media.unshift(m);}m.media_type=type;m.cat=cat;m.thumbnail=th||"";m.media_url=url;m.duration_seconds=duration;m.sort_order=m.sort_order||0;m.status=status;m.fa={t:title,d:desc};m.en={t:titleEn,d:descEn};m.updated_at=new Date().toISOString();saveDB();supaSyncRecord("tara_media",m,"رسانه");ST.admForm=null;admRenderMedia();if(ST.page==="media")renderMediaPage();toast("رسانه ذخیره شد","ok");};
-  var thumbUrl=$("#amThumbUrl").value.trim(),file=$("#amThumbFile").files[0];if(thumbUrl){if(!mediaSafeUrl(thumbUrl)&&thumbUrl.indexOf("data:image/")!==0){admStatus("آدرس کاور معتبر نیست.",false);return;}saveWithThumb(thumbUrl);}else if(file){fileToDataUrl(file,1000,function(data){saveWithThumb(data||f.thumbnail||"");});}else saveWithThumb(f.thumbnail||"");
+  var thumbUrl=$("#amThumbUrl").value.trim(),file=$("#amThumbFile").files[0];if(file){fileToDataUrl(file,1000,function(data){saveWithThumb(data||f.thumbnail||"");});}else if(thumbUrl){if(!mediaSafeUrl(thumbUrl)&&thumbUrl.indexOf("data:image/")!==0){admStatus("آدرس کاور معتبر نیست.",false);return;}saveWithThumb(thumbUrl);}else saveWithThumb(f.thumbnail||"");
 }
 function admRenderArticles(){
   var html = '<div class="adm-status" id="admStatusBox"></div>';
