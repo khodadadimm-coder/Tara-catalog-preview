@@ -3711,7 +3711,7 @@ function renderShowcase(){
         '<span class="showcase-category-icon">'+c.icon+'</span>'+
         '<span class="showcase-category-copy"><strong>'+esc(L(CATNAMES[c.id]))+(c.special?' ⭐':'')+'</strong>'+
         '<span class="showcase-category-desc">'+esc(T("cat_desc_"+c.id))+'</span></span>'+
-        '<span class="showcase-category-count">'+num(count)+' '+esc(d.services_short||"خدمت")+'</span>'+
+        '<span class="showcase-category-count">'+esc(tpl(T("svc_n_tpl"), {n:num(count)}))+'</span>'+
         '</button>';
     }).join("");
   } else {
