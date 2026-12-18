@@ -1082,7 +1082,7 @@ body.started #bottomNav{display:flex}
   <main id="page-family" class="page">
     <div class="pg-backrow"><button class="pd-back" onclick="go('home')" aria-label="Back">❯</button><span data-i18n="back_home">بازگشت</span><button class="pd-back home-btn" onclick="go('home')" aria-label="Home" title="خانه">🏠</button></div>
     <div class="svc-page-head"><h2 data-i18n="family_title">راهنمای خانواده‌ها</h2><p data-i18n="family_sub">مقالات آموزشی تارا برای والدین و مراجعان — هم‌راستا با حوزه‌های واقعی درمان</p></div>
-    <div class="svc-toolbar"><div class="pill-bar" id="artCatBar" role="tablist" style="padding:0"></div></div>
+    <div class="svc-toolbar"><div class="pill-bar" id="artTypeBar" role="tablist" aria-label="نوع محتوا" style="padding:0 0 8px"></div><div class="pill-bar" id="artCatBar" role="tablist" style="padding:0"></div></div>
     <div id="familyWrap"></div>
     <div id="footerFamily"></div>
   </main>
@@ -1176,7 +1176,7 @@ body.started #bottomNav{display:flex}
       <button class="mn-item" onclick="menuGo('specs')"><span class="ic">👩‍⚕️</span><span data-i18n="specs_title">متخصصان تارا</span></button>
       <div class="mn-grp" data-i18n="mn_know">آشنایی با تارا</div>
       <button class="mn-item" onclick="menuGo('about')"><span class="ic">💚</span><span data-i18n="about_pg_title">درباره کلینیک</span></button>
-      <button class="mn-item" onclick="menuGo('family')"><span class="ic">📚</span><span data-i18n="family_title">راهنمای خانواده‌ها</span></button>
+      <button class="mn-item" onclick="menuGo('family')"><span class="ic">📚</span><span data-i18n="family_title">مقالات و راهنمای خانواده‌ها</span></button>
       <button class="mn-item" onclick="menuGo('reviews')"><span class="ic">⭐</span><span data-i18n="rev_title">تجربه خانواده‌ها</span></button>
       <div class="mn-grp" data-i18n="mn_contact">ارتباط</div>
       <a class="mn-item" id="mnTel" href="tel:02144627138"><span class="ic">📞</span><span data-i18n="spec_call">تماس با کلینیک</span></a>
@@ -2420,7 +2420,7 @@ Object.assign(I18N.fa, {
   st5_t:"شروع و پیگیری برنامه", st5_d:"جلسات آغاز می‌شود و پیشرفت در بازبینی‌های دوره‌ای بررسی می‌گردد.",
   about_team_t:"تیم چندرشته‌ای تارا", about_team_d:"خدمات تارا در حوزه‌های مختلف توسط تیمی از متخصصان ارائه می‌شود؛ برای یافتن متخصص مرتبط، پروفایل‌های تیم را ببینید.",
   about_team_btn:"مشاهده همه متخصصان", about_info_t:"اطلاعات و ارتباط", about_contact_btn:"ثبت درخواست نوبت",
-  family_title:"راهنمای خانواده‌ها", family_sub:"مقالات آموزشی تارا برای والدین و مراجعان — هم‌راستا با حوزه‌های واقعی درمان",
+  family_title:"مقالات و راهنمای خانواده‌ها", family_sub:"مقالات آموزشی تارا برای والدین و مراجعان — هم‌راستا با حوزه‌های واقعی درمان",
   art_read:"مطالعه مقاله", badge_review:"در انتظار بازبینی متخصص", badge_ok:"محتوای تأییدشده",
   art_related_t:"خدمات مرتبط با این مطلب", art_disclaimer:"این مطلب آموزشی است و جایگزین ارزیابی و نظر متخصص نیست.",
   art_empty:"در این دسته هنوز مقاله‌ای منتشر نشده است.",
@@ -2536,8 +2536,8 @@ Object.assign(ADM, {
   clinic_wa_disp:"نمایش شماره واتساپ", clinic_wa_link:"شماره واتساپ برای لینک (بدون + و فاصله)",
   supa_hint_table:"جداول: tara_banners و tara_specialists و tara_clinic_content (اسکریپت SQL آماده در فایل migration تحویل شده است)."
 });
-Object.assign(I18N.fa, { art_all:"همه" });
-Object.assign(I18N.en, { art_all:"All" });
+Object.assign(I18N.fa, { art_all:"همه", art_kind_label:"نوع محتوا", art_tab_articles:"مقالات آموزشی", art_tab_family:"راهنمای خانواده‌ها" });
+Object.assign(I18N.en, { art_all:"All", art_kind_label:"Content type", art_tab_articles:"Educational articles", art_tab_family:"Family guidance" });
 
 Object.assign(ADM, {
   supa_hint_table:"جداول: tara_banners، tara_specialists، tara_clinic_content، tara_articles، tara_reviews، tara_requests (فایل‌های Migration تحویل شده). نوشتن فقط با ورود مدیر.",
@@ -2601,6 +2601,7 @@ var ST = {
   specScroll: 0,
   artScroll: 0,
   artCat: "all",
+  artKind: "articles",
   pill: "all",
   bannerIdx: 0,
   bannerTimer: null,
@@ -3539,12 +3540,15 @@ function renderAboutPage(){
 }
 
 /* ---------- family guide & article pages ---------- */
+function setArtKind(kind){ ST.artKind = kind; ST.artCat = "all"; renderFamilyPage(); }
 function setArtCat(cid){ ST.artCat = cid; renderFamilyPage(); }
 function artFiltered(){
   var q = ST.query ? ST.query.toLowerCase() : "";
   return (DB.articles||[]).filter(function(a){
     /* بخش نهم: فقط مقالات تأییدشده (published) به‌صورت عمومی نمایش داده می‌شوند */
     if(a.status==="review") return false;
+    var kind = a.kind || (a.fa && a.fa.kind) || "articles";
+    if(kind!==ST.artKind) return false;
     if(ST.artCat!=="all" && a.cat!==ST.artCat) return false;
     if(!q) return true;
     var hay = (a.fa.t+" "+a.fa.d+" "+a.fa.intro+" "+a.en.t+" "+a.en.d).toLowerCase();
@@ -3553,6 +3557,9 @@ function artFiltered(){
 }
 function renderFamilyPage(){
   var list = artFiltered();
+  var typeBar = '<button class="pill '+(ST.artKind==="articles"?"active":"")+'" role="tab" aria-selected="'+(ST.artKind==="articles"?"true":"false")+'" onclick="setArtKind(\'articles\')">'+esc(T("art_tab_articles"))+'</button>'+
+    '<button class="pill '+(ST.artKind==="family"?"active":"")+'" role="tab" aria-selected="'+(ST.artKind==="family"?"true":"false")+'" onclick="setArtKind(\'family\')">'+esc(T("art_tab_family"))+'</button>';
+  $("#artTypeBar").innerHTML = typeBar;
   var bar = '<button class="pill '+(ST.artCat==="all"?"active":"")+'" onclick="setArtCat(\'all\')">'+esc(T("art_all"))+'</button>'+
     ART_CATS.map(function(c){
       return '<button class="pill '+(ST.artCat===c.id?"active":"")+'" onclick="setArtCat(\''+c.id+'\')"><span class="e">'+c.icon+'</span>'+esc(artCatLbl(c.id))+'</button>';
@@ -4275,7 +4282,10 @@ function admArticleForm(id){
     admField(ADM.art_body,"aaB",a?artBodyToText(a.fa.body):"","textarea")+
     admField(ADM.art_body_en,"aaBe",a?artBodyToText(a.en.body):"","textarea")+
     '<div class="adm-row"><div class="f-group"><label>'+ADM.art_cat+'</label><select id="aaCat">'+catOpts+'</select></div>'+
-    '<div class="f-group"><label>'+ADM.art_status+'</label><select id="aaSt">'+
+    '<div class="f-group"><label>'+esc(T("art_kind_label"))+'</label><select id="aaKind">'+
+      '<option value="articles"'+(!a || (a.kind || (a.fa&&a.fa.kind) || "articles")==="articles"?" selected":"")+'>'+esc(T("art_tab_articles"))+'</option>'+
+      '<option value="family"'+(a && (a.kind || (a.fa&&a.fa.kind))==="family"?" selected":"")+'>'+esc(T("art_tab_family"))+'</option></select></div></div>'+
+    '<div class="adm-row"><div class="f-group"><label>'+ADM.art_status+'</label><select id="aaSt">'+
       '<option value="review"'+(a&&a.status!=="published"?" selected":"")+'>'+ADM.art_rev+'</option>'+
       '<option value="published"'+(a&&a.status==="published"?" selected":"")+'>'+ADM.art_pub+'</option></select></div></div>'+
     admField(ADM.art_date,"aaDt",a?a.date:"")+
@@ -4294,20 +4304,20 @@ function admSaveArticle(){
   var dsc = $("#aaD").value.trim(), dsce = $("#aaDe").value.trim() || dsc;
   var intro = $("#aaI").value.trim(), introE = $("#aaIe").value.trim() || intro;
   var body = textToArtBody($("#aaB").value), bodyE = textToArtBody($("#aaBe").value);
-  var cat = $("#aaCat").value, st = $("#aaSt").value, date = $("#aaDt").value.trim();
+  var cat = $("#aaCat").value, kind = $("#aaKind").value, st = $("#aaSt").value, date = $("#aaDt").value.trim();
   var svc = $$("#aaSvcWrap input:checked").map(function(cb){ return cb.value; });
   if(!t || !body.length){ admStatus(ADM.f_err_generic||"❌", false); return; }
   var apply = function(imgFinal){
     var savedArticle;
     if(f.id){
       var a = artById(f.id);
-      a.fa={t:t,d:dsc,intro:intro,body:body,services:svc};
-      a.en={t:te,d:dsce,intro:introE,body:(bodyE.length?bodyE:body),services:svc};
-      a.cat=cat; a.status=st; a.date=date||a.date; a.img=imgFinal;
+      a.fa={t:t,d:dsc,intro:intro,body:body,services:svc,kind:kind};
+      a.en={t:te,d:dsce,intro:introE,body:(bodyE.length?bodyE:body),services:svc,kind:kind};
+      a.kind=kind; a.cat=cat; a.status=st; a.date=date||a.date;
       savedArticle=a;
     } else {
-      savedArticle={ id:"art"+Date.now(), cat:cat, img:imgFinal, date:date||"2026-01-01", status:st,
-        fa:{t:t,d:dsc,intro:intro,body:body,services:svc}, en:{t:te,d:dsce,intro:introE,body:(bodyE.length?bodyE:body),services:svc} };
+      savedArticle={ id:"art"+Date.now(), cat:cat, kind:kind, img:imgFinal, date:date||"2026-01-01", status:st,
+        fa:{t:t,d:dsc,intro:intro,body:body,services:svc,kind:kind}, en:{t:te,d:dsce,intro:introE,body:(bodyE.length?bodyE:body),services:svc,kind:kind} };
       DB.articles.unshift(savedArticle);
     }
     DB.meta = DB.meta || {};
