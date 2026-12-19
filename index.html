@@ -928,6 +928,16 @@ body.started #bottomNav{display:flex}
 .map-btns .btn{flex:1 1 190px;min-height:44px}
 .pin-hint{line-height:1.8}
 </style>
+
+/* Desktop navigation: directly below header, in normal document flow */
+@media (min-width: 769px){
+  #bottomNav{position:relative;top:auto;bottom:auto;inset-inline:auto;z-index:20;width:100%;display:flex;justify-content:center;background:rgba(255,255,255,.82);border-bottom:1px solid var(--line);box-shadow:0 4px 14px rgba(20,65,90,.045)}
+  .nav-inner{width:min(100%,1120px);max-width:1120px;background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;border-top:0;padding:7px 18px;gap:8px}
+  .nav-item{flex:0 1 190px;flex-direction:row;justify-content:center;gap:9px;padding:10px 16px;font-size:.82rem;border-radius:12px}
+  .nav-item svg{width:20px;height:20px}
+  .nav-item.active::before{top:auto;bottom:2px;inset-inline:30%;height:2px}
+  #app{padding-bottom:24px}
+}
 </style>
 <link rel="stylesheet" href="./tara-responsive-layout.css">
 </head>
@@ -967,6 +977,28 @@ body.started #bottomNav{display:flex}
       <button id="langToggle" aria-label="Change language"><span class="flag">🇬🇧</span><span id="langToggleLbl">EN</span></button>
     </div>
   </header>
+
+  <!-- ============ BOTTOM NAV ============ -->
+  <nav id="bottomNav" aria-label="Main navigation">
+    <div class="nav-inner">
+      <button class="nav-item active" data-page="home" onclick="go('home')">
+        <svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.8V21h14V9.8"/><path d="M9.5 21v-6h5v6"/></svg>
+        <span data-i18n="nav_home">خانه</span>
+      </button>
+      <button class="nav-item" data-page="services" onclick="go('services')">
+        <svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>
+        <span data-i18n="nav_services">خدمات کلینیک</span>
+      </button>
+      <button class="nav-item" data-page="guide" onclick="go('guide')">
+        <svg viewBox="0 0 24 24"><path d="M12 3c.4 3.2 1.6 5.6 3 7 1.5 1.5 3.8 2.6 7 3-3.2.4-5.5 1.5-7 3-1.4 1.4-2.6 3.8-3 7-.4-3.2-1.6-5.6-3-7-1.5-1.5-3.8-2.6-7-3 3.2-.4 5.5-1.5 7-3 1.4-1.4 2.6-3.8 3-7z"/></svg>
+        <span data-i18n="nav_guide">راهنمای هوشمند</span>
+      </button>
+      <button class="nav-item" data-page="contact" onclick="go('contact')">
+        <svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><path d="M9 14.5c.7 1.8 2.4 3.2 4.5 3.5" opacity=".9"/></svg>
+        <span data-i18n="nav_contact">نوبت / تماس</span>
+      </button>
+    </div>
+  </nav>
 
 
   <!-- ============ PAGE: HOME ============ -->
@@ -1149,27 +1181,7 @@ body.started #bottomNav{display:flex}
     <div id="articleWrap"></div>
   </main>
 
-  <!-- ============ BOTTOM NAV ============ -->
-  <nav id="bottomNav" aria-label="Main navigation">
-    <div class="nav-inner">
-      <button class="nav-item active" data-page="home" onclick="go('home')">
-        <svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.8V21h14V9.8"/><path d="M9.5 21v-6h5v6"/></svg>
-        <span data-i18n="nav_home">خانه</span>
-      </button>
-      <button class="nav-item" data-page="services" onclick="go('services')">
-        <svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>
-        <span data-i18n="nav_services">خدمات کلینیک</span>
-      </button>
-      <button class="nav-item" data-page="guide" onclick="go('guide')">
-        <svg viewBox="0 0 24 24"><path d="M12 3c.4 3.2 1.6 5.6 3 7 1.5 1.5 3.8 2.6 7 3-3.2.4-5.5 1.5-7 3-1.4 1.4-2.6 3.8-3 7-.4-3.2-1.6-5.6-3-7-1.5-1.5-3.8-2.6-7-3 3.2-.4 5.5-1.5 7-3 1.4-1.4 2.6-3.8 3-7z"/></svg>
-        <span data-i18n="nav_guide">راهنمای هوشمند</span>
-      </button>
-      <button class="nav-item" data-page="contact" onclick="go('contact')">
-        <svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><path d="M9 14.5c.7 1.8 2.4 3.2 4.5 3.5" opacity=".9"/></svg>
-        <span data-i18n="nav_contact">نوبت / تماس</span>
-      </button>
-    </div>
-  </nav>
+  
 
   <!-- ============ DETAIL SHEET ============ -->
   <div class="overlay" id="sheetOverlay" onclick="closeSheet()"></div>
