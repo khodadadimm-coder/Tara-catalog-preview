@@ -937,6 +937,25 @@ body.started #bottomNav{display:flex}
 .map-btns{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}
 .map-btns .btn{flex:1 1 190px;min-height:44px}
 .pin-hint{line-height:1.8}
+
+/* Branded default artwork for media categories */
+.media-type-cover{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;width:100%;height:100%;min-height:145px;color:#fff;text-align:center;background:linear-gradient(135deg,#0d536e,#168a9a 58%,#83c8bd)}
+.media-type-cover:before,.media-type-cover:after{content:"";position:absolute;z-index:-1;border:1px solid rgba(255,255,255,.24);border-radius:50%;width:150px;height:150px}
+.media-type-cover:before{transform:translate(-35px,-22px)}
+.media-type-cover:after{width:205px;height:205px;transform:translate(35px,24px)}
+.media-type-cover b{display:grid;place-items:center;width:58px;height:58px;border:1px solid rgba(255,255,255,.48);border-radius:19px;background:rgba(255,255,255,.15);font-size:2rem;font-weight:500;box-shadow:0 8px 24px rgba(0,0,0,.12)}
+.media-type-cover small{font-size:.76rem;font-weight:700;letter-spacing:.02em;color:#fff}
+.media-type-cover i{position:absolute;width:7px;height:7px;border-radius:50%;background:#f3d58c;top:18%;inset-inline-start:20%;box-shadow:0 0 0 7px rgba(243,213,140,.13)}
+.media-type-cover.podcast{background:linear-gradient(135deg,#143f69,#246f9b 55%,#8abec9)}
+.media-type-cover.video{background:linear-gradient(135deg,#164f70,#267d91 55%,#9bc8bd)}
+.media-type-cover.infographic{background:linear-gradient(135deg,#315b72,#438d91 55%,#c2d8c8)}
+.media-type-cover.animation{background:linear-gradient(135deg,#0d536e,#168a9a 58%,#83c8bd)}
+/* Accessible floating back-to-top control */
+#backToTop{position:fixed;z-index:90;inset-inline-end:22px;bottom:24px;width:46px;height:46px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.55);border-radius:50%;background:linear-gradient(145deg,#147f9b,#0d6684);color:#fff;font-size:1.35rem;box-shadow:0 5px 18px rgba(9,73,98,.24);opacity:0;visibility:hidden;transform:translateY(9px);transition:opacity .22s ease,transform .22s ease,visibility .22s;cursor:pointer}
+#backToTop.visible{opacity:1;visibility:visible;transform:translateY(0)}
+#backToTop:focus-visible{outline:3px solid #f0c96e;outline-offset:3px}
+@media(max-width:768px){#backToTop{inset-inline-end:14px;bottom:calc(88px + env(safe-area-inset-bottom));width:42px;height:42px}}
+@media(prefers-reduced-motion:reduce){#backToTop{transition:none}}
 </style>
 
 </style>
@@ -1294,6 +1313,7 @@ body.started #bottomNav{display:flex}
   </div>
 </div>
 
+<button id="backToTop" type="button" aria-label="بازگشت به بالای صفحه" title="بازگشت به بالا" onclick="window.scrollTo({top:0,left:0,behavior:'smooth'})">↑</button>
 <script>
 /* =====================================================================
    Tara Rehabilitation Clinic — Smart Catalog (single-file, offline-ready)
@@ -3677,6 +3697,15 @@ function renderFamilyPage(){
 
 /* ---------- Tara Media Library ---------- */
 function mediaTypeLabel(type){var k={animation:"media_animation",podcast:"media_podcast",video:"media_video",infographic:"media_infographic"};return T(k[type]||"media_title");}
+function mediaTypeCover(type){
+  var meta={
+    animation:{icon:"✦",sub:"حرکت و یادگیری",cls:"animation"},
+    podcast:{icon:"♫",sub:"شنیدن و آموختن",cls:"podcast"},
+    video:{icon:"▶",sub:"آموزش تصویری",cls:"video"},
+    infographic:{icon:"▦",sub:"دانش در یک نگاه",cls:"infographic"}
+  }[type]||{icon:"✦",sub:"رسانه آموزشی",cls:"animation"};
+  return '<div class="media-type-cover '+meta.cls+'"><span class="cover-orbit"></span><b>'+meta.icon+'</b><small>'+meta.sub+'</small><i></i></div>';
+}
 function mediaFiltered(){return (DB.media||[]).filter(function(m){return m.status==="published"&&(ST.mediaType==="all"||m.media_type===ST.mediaType);}).sort(function(a,b){return (a.sort_order||0)-(b.sort_order||0);});}
 function setMediaType(type){ST.mediaType=type;renderMediaPage();}
 function setMediaCat(cat){ST.mediaCat=cat;renderMediaPage();}
@@ -3685,7 +3714,7 @@ function renderMediaPage(){
   $("#mediaTypeBar").innerHTML=types.map(function(type){var key=type==="all"?"media_all":({animation:"media_animation",podcast:"media_podcast",video:"media_video",infographic:"media_infographic"}[type]);return '<button class="pill '+(ST.mediaType===type?"active":"")+'" role="tab" aria-selected="'+(ST.mediaType===type?"true":"false")+'" onclick="setMediaType(\''+type+'\')">'+esc(T(key))+'</button>';}).join("");
   /* فیلتر موضوعی از این صفحه حذف شده است؛ فقط نوع رسانه نمایش داده می‌شود. */
   var list=mediaFiltered();
-  $("#mediaWrap").innerHTML=list.length?'<div class="media-grid">'+list.map(function(m){var v=m[ST.lang]||m.fa||{},icon=m.media_type==="podcast"?"🎧":m.media_type==="video"?"▶️":m.media_type==="animation"?"🎞️":"🧩",dur=m.duration_seconds?'<span>⏱ '+esc(formatMediaDuration(m.duration_seconds))+'</span>':"";return '<button class="media-card" onclick="openMedia(\''+esc(m.id)+'\')"><div class="cover">'+(m.thumbnail?'<img src="'+esc(m.thumbnail)+'" alt="" loading="lazy">':'<div class="ph">'+icon+'</div>')+'<span class="kind">'+esc(mediaTypeLabel(m.media_type))+'</span></div><div class="body"><h3>'+esc(v.t||"")+'</h3><p>'+esc(v.d||"")+'</p><div class="foot"><span>'+esc(T("media_play"))+' ❯</span>'+dur+'</div></div></button>';}).join("")+'</div>':'<div class="empty-state"><div class="e">🎬</div><p>'+esc(T("media_empty"))+'</p></div>';
+  $("#mediaWrap").innerHTML=list.length?'<div class="media-grid">'+list.map(function(m){var v=m[ST.lang]||m.fa||{},icon=m.media_type==="podcast"?"🎧":m.media_type==="video"?"▶️":m.media_type==="animation"?"🎞️":"🧩",dur=m.duration_seconds?'<span>⏱ '+esc(formatMediaDuration(m.duration_seconds))+'</span>':"";return '<button class="media-card" onclick="openMedia(\''+esc(m.id)+'\')"><div class="cover">'+(m.thumbnail?'<img src="'+esc(m.thumbnail)+'" alt="" loading="lazy">':mediaTypeCover(m.media_type))+'<span class="kind">'+esc(mediaTypeLabel(m.media_type))+'</span></div><div class="body"><h3>'+esc(v.t||"")+'</h3><p>'+esc(v.d||"")+'</p><div class="foot"><span>'+esc(T("media_play"))+' ❯</span>'+dur+'</div></div></button>';}).join("")+'</div>':'<div class="empty-state"><div class="e">🎬</div><p>'+esc(T("media_empty"))+'</p></div>';
   observeReveals();
 }
 function renderHomeMedia(){
@@ -3693,7 +3722,7 @@ function renderHomeMedia(){
   var list=(DB.media||[]).filter(function(m){return m.status==="published";}).sort(function(a,b){return (b.updated_at||b.created_at||"").localeCompare(a.updated_at||a.created_at||"");}).slice(0,3);
   var intro='<p class="home-media-intro">'+esc(T("media_home_intro"))+'</p>';
   if(!list.length){box.innerHTML=intro+'<div class="home-media-showcase-empty"><div class="home-media-empty-art"><span>✦</span><b>رسانه، آگاهی، همراهی</b><small>یادگیری در مسیر رشد و توانمندی</small><div class="home-media-type-icons"><i>🎞️</i><i>🎧</i><i>▶️</i><i>🧩</i></div></div><div class="home-media-empty-copy"><b>'+esc(T("media_home_empty"))+'</b><button class="btn btn-primary sm" onclick="go(\'media\')">'+esc(T("media_home_more"))+'</button></div></div>';return;}
-  function card(m,featured){var v=m[ST.lang]||m.fa||{},ic=m.media_type==="podcast"?"🎧":m.media_type==="video"?"▶️":m.media_type==="animation"?"🎞️":"🧩";var cover=m.thumbnail?'<img src="'+esc(m.thumbnail)+'" alt="" loading="lazy">':'<span class="ph">'+ic+'</span>';return '<button class="home-media-card '+(featured?'featured':'')+'" onclick="openMedia(&quot;'+esc(m.id)+'&quot;)"><span class="cover">'+cover+'<span class="kind">'+esc(mediaTypeLabel(m.media_type))+'</span></span><span class="info"><b>'+esc(v.t||"")+'</b><span>'+esc(v.d||"")+'</span></span></button>';}
+  function card(m,featured){var v=m[ST.lang]||m.fa||{},ic=m.media_type==="podcast"?"🎧":m.media_type==="video"?"▶️":m.media_type==="animation"?"🎞️":"🧩";var cover=m.thumbnail?'<img src="'+esc(m.thumbnail)+'" alt="" loading="lazy">':mediaTypeCover(m.media_type);return '<button class="home-media-card '+(featured?'featured':'')+'" onclick="openMedia(&quot;'+esc(m.id)+'&quot;)"><span class="cover">'+cover+'<span class="kind">'+esc(mediaTypeLabel(m.media_type))+'</span></span><span class="info"><b>'+esc(v.t||"")+'</b><span>'+esc(v.d||"")+'</span></span></button>';}
   box.innerHTML=intro+'<div class="home-media-editorial">'+card(list[0],true)+'<div class="home-media-side">'+list.slice(1).map(function(m){return card(m,false);}).join("")+'</div></div>';
 }
 function formatMediaDuration(seconds){var n=Math.max(0,parseInt(seconds,10)||0),h=Math.floor(n/3600),m=Math.floor((n%3600)/60),sec=n%60;return h?h+":"+String(m).padStart(2,"0")+":"+String(sec).padStart(2,"0"):m+":"+String(sec).padStart(2,"0");}
@@ -4749,6 +4778,7 @@ function bindAdmin(){
     if(e.target===this) closeAdmin();
   });
 }
+window.addEventListener("scroll",function(){var b=document.getElementById("backToTop");if(b)b.classList.toggle("visible",window.scrollY>420);},{passive:true});
 </script>
 </body>
 </html>
