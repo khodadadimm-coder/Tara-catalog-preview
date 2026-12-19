@@ -549,3 +549,68 @@ body.started #bottomNav .nav-inner {
   max-width: none !important;
   scroll-snap-align: start !important;
 }
+
+
+/* ===== Preview refinement: compact media library + correctly proportioned player ===== */
+/* Posters remain portrait, but their width is capped so the library stays compact
+   as more motion graphics are added. */
+.media-grid-posters {
+  grid-template-columns: repeat(auto-fill, minmax(138px, 190px)) !important;
+  justify-content: start;
+  align-items: start;
+  gap: 12px;
+}
+.media-grid-posters .media-card {
+  width: 100%;
+  min-width: 0;
+  max-width: 190px;
+}
+.media-grid-posters .media-card .cover {
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+}
+.media-grid-posters .media-card .cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
+}
+/* The native file player is portrait; Aparat's embed viewport must retain its
+   own 16:9 player ratio instead of being forced into a tall 9:16 iframe. */
+.media-detail-portrait .visual {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  min-height: 0;
+}
+.media-detail-portrait .visual video {
+  width: auto !important;
+  height: min(76svh, 760px) !important;
+  max-width: 100% !important;
+  max-height: 76svh !important;
+  aspect-ratio: 9 / 16 !important;
+  object-fit: contain;
+}
+.media-detail-portrait .visual .media-embed-wrap {
+  width: min(100%, 900px) !important;
+  max-width: 900px;
+  align-items: center;
+}
+.media-detail-portrait .visual .media-embed-wrap iframe,
+.media-detail .visual .media-embed-wrap iframe {
+  display: block;
+  width: 100% !important;
+  height: auto !important;
+  aspect-ratio: 16 / 9 !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  border: 0;
+}
+/* Make the first screen less dominated by the hero carousel on desktop/tablet.
+   Phone sizing is deliberately left unchanged. */
+@media (min-width: 1024px) {
+  .banner-slide { height: clamp(270px, 25vw, 340px) !important; }
+}
+@media (min-width: 600px) and (max-width: 1023px) {
+  .banner-slide { height: clamp(230px, 30vw, 300px) !important; }
+}
