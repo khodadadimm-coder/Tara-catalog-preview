@@ -796,18 +796,28 @@ body.started #bottomNav{display:flex}
 .art-note{font-size:.72rem;color:var(--ink-3);background:#fbfdfe;border:1px dashed var(--line);border-radius:10px;padding:9px 12px;margin-top:14px;line-height:1.9}
 
 /* ================= Tara Media Library ================= */
-.home-media-intro{margin:0 16px 12px;color:var(--muted);font-size:.88rem;line-height:1.9}
-.home-media-empty{display:flex;align-items:center;gap:12px;margin:0 16px;padding:16px;border:1px solid var(--line);border-radius:15px;background:var(--surface);color:var(--muted);font-size:.84rem;line-height:1.8}
-.home-media-empty>span{font-size:1.8rem}
-.home-media-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 16px}
-.home-media-card{display:flex;flex-direction:column;text-align:right;overflow:hidden;border:1px solid var(--line);border-radius:16px;background:var(--surface);box-shadow:var(--shadow-sm)}
-.home-media-card .cover{display:grid;place-items:center;aspect-ratio:16/9;background:var(--grad-soft);overflow:hidden;font-size:2rem}
+ .home-media-intro{margin:0 16px 14px;color:var(--muted);font-size:.88rem;line-height:1.9}
+.home-media-editorial{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:13px;margin:0 16px}
+.home-media-card{display:flex;flex-direction:column;min-width:0;text-align:right;overflow:hidden;border:1px solid var(--line);border-radius:18px;background:var(--surface);box-shadow:var(--shadow-sm);cursor:pointer}
+.home-media-card .cover{position:relative;display:grid;place-items:center;aspect-ratio:16/9;background:linear-gradient(135deg,#d9f1f0,#e8effb 55%,#f7edda);overflow:hidden;font-size:2.5rem;color:#176d80}
 .home-media-card .cover img{width:100%;height:100%;object-fit:cover}
-.home-media-card .info{display:flex;flex-direction:column;gap:5px;padding:10px}
-.home-media-card small{color:var(--accent);font-size:.68rem}
-.home-media-card b{font-size:.82rem;line-height:1.6}
-.home-media-card .info>span{font-size:.72rem;color:var(--muted);line-height:1.6}
-@media(max-width:650px){.home-media-grid{grid-template-columns:1fr}.home-media-card{flex-direction:row;align-items:stretch}.home-media-card .cover{width:38%;aspect-ratio:1/1;flex:none}.home-media-card .info{flex:1;justify-content:center}}
+.home-media-card .cover .kind{position:absolute;bottom:10px;inset-inline-start:10px;padding:5px 10px;border-radius:30px;background:rgba(7,48,68,.82);color:white;font-size:.68rem;font-weight:700}
+.home-media-card .info{display:flex;flex-direction:column;gap:5px;padding:12px 14px}
+.home-media-card .info b{font-size:.9rem;line-height:1.7;color:var(--text)}
+.home-media-card .info>span{font-size:.75rem;color:var(--muted);line-height:1.7}
+.home-media-card.featured .cover{aspect-ratio:16/10;font-size:3.4rem}
+.home-media-card.featured .info{padding:14px 16px}
+.home-media-card.featured .info b{font-size:1rem}
+.home-media-side{display:grid;grid-template-rows:1fr 1fr;gap:13px;min-height:0}
+.home-media-side .home-media-card{display:grid;grid-template-columns:42% 1fr;align-items:stretch}
+.home-media-side .cover{height:100%;min-height:105px;aspect-ratio:auto}
+.home-media-side .info{justify-content:center;padding:10px}
+.home-media-showcase-empty{display:grid;grid-template-columns:1.1fr 1fr;gap:16px;align-items:center;margin:0 16px;padding:16px;border:1px solid var(--line);border-radius:20px;background:linear-gradient(115deg,#f1f8f8,#f5f7fc 60%,#fbf8ef)}
+.home-media-empty-art{min-height:155px;border-radius:15px;background:linear-gradient(135deg,#0e6075,#2b8f9b 55%,#8bc5c0);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:14px;box-shadow:inset 0 0 35px rgba(255,255,255,.12)}
+.home-media-empty-art>span{font-size:1.6rem;color:#f5d98a}.home-media-empty-art>b{font-size:1.05rem}.home-media-empty-art>small{font-size:.72rem;opacity:.9}
+.home-media-type-icons{display:flex;gap:13px;margin-top:5px}.home-media-type-icons i{font-style:normal;font-size:1.2rem;background:rgba(255,255,255,.15);border-radius:10px;padding:5px}
+.home-media-empty-copy{display:flex;flex-direction:column;gap:13px;align-items:flex-start;color:var(--muted);font-size:.84rem;line-height:1.9}
+@media(max-width:650px){.home-media-editorial{grid-template-columns:1fr}.home-media-card.featured .cover{aspect-ratio:16/9}.home-media-side{grid-template-columns:1fr 1fr;grid-template-rows:auto}.home-media-side .home-media-card{display:flex;flex-direction:column}.home-media-side .cover{width:100%;min-height:0;aspect-ratio:16/9}.home-media-side .info{padding:9px}.home-media-showcase-empty{grid-template-columns:1fr}.home-media-empty-art{min-height:135px}.home-media-empty-copy{align-items:center;text-align:center}}
 .media-grid{display:grid;grid-template-columns:1fr;gap:13px;padding:10px 16px 24px}
 @media(min-width:620px){.media-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(min-width:1050px){.media-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
@@ -973,6 +983,11 @@ body.started #bottomNav{display:flex}
 
     <div id="homeSpecial"></div>
 
+    <section class="section home-media-section">
+      <div class="sec-head"><span class="ico">🎬</span><h2 data-i18n="media_title">رسانه و آموزش تارا</h2><span class="line"></span><button class="more" onclick="go('media')" data-i18n="media_home_more">مشاهده همه رسانه‌ها ❮</button></div>
+      <div id="homeMedia"></div>
+    </section>
+
     <div class="guide-invite reveal" onclick="go('guide')">
       <span class="spark">✨</span>
       <h3><span data-i18n="gi_title">راهنمای خدمات هوشمند</span></h3>
@@ -994,10 +1009,6 @@ body.started #bottomNav{display:flex}
     <section class="section">
       <div class="sec-head"><span class="ico">⭐</span><h2 data-i18n="rev_title">تجربه خانواده‌های تارا</h2><span class="line"></span></div>
       <div id="homeReviews"></div>
-    </section>
-    <section class="section home-media-section">
-      <div class="sec-head"><span class="ico">🎬</span><h2 data-i18n="media_title">رسانه و آموزش تارا</h2><span class="line"></span><button class="more" onclick="go('media')" data-i18n="media_home_more">مشاهده همه رسانه‌ها ❮</button></div>
-      <div id="homeMedia"></div>
     </section>
     <section class="section">
       <div class="sec-head"><span class="ico">📚</span><h2 data-i18n="family_title">راهنمای خانواده‌ها</h2><span class="line"></span>
@@ -3668,8 +3679,9 @@ function renderHomeMedia(){
   var box=$("#homeMedia");if(!box)return;
   var list=(DB.media||[]).filter(function(m){return m.status==="published";}).sort(function(a,b){return (b.updated_at||b.created_at||"").localeCompare(a.updated_at||a.created_at||"");}).slice(0,3);
   var intro='<p class="home-media-intro">'+esc(T("media_home_intro"))+'</p>';
-  if(!list.length){box.innerHTML=intro+'<div class="home-media-empty"><span>🎬</span><p>'+esc(T("media_home_empty"))+'</p></div>';return;}
-  box.innerHTML=intro+'<div class="home-media-grid">'+list.map(function(m){var v=m[ST.lang]||m.fa||{},ic=m.media_type==="podcast"?"🎧":m.media_type==="video"?"▶️":m.media_type==="animation"?"🎞️":"🧩";return '<button class="home-media-card" onclick="openMedia(&quot;'+esc(m.id)+'&quot;)"><span class="cover">'+(m.thumbnail?'<img src="'+esc(m.thumbnail)+'" alt="" loading="lazy">':'<span class="ph">'+ic+'</span>')+'</span><span class="info"><small>'+esc(mediaTypeLabel(m.media_type))+'</small><b>'+esc(v.t||"")+'</b><span>'+esc(v.d||"")+'</span></span></button>';}).join("")+'</div>';
+  if(!list.length){box.innerHTML=intro+'<div class="home-media-showcase-empty"><div class="home-media-empty-art"><span>✦</span><b>رسانه، آگاهی، همراهی</b><small>یادگیری در مسیر رشد و توانمندی</small><div class="home-media-type-icons"><i>🎞️</i><i>🎧</i><i>▶️</i><i>🧩</i></div></div><div class="home-media-empty-copy"><b>'+esc(T("media_home_empty"))+'</b><button class="btn btn-primary sm" onclick="go(\'media\')">'+esc(T("media_home_more"))+'</button></div></div>';return;}
+  function card(m,featured){var v=m[ST.lang]||m.fa||{},ic=m.media_type==="podcast"?"🎧":m.media_type==="video"?"▶️":m.media_type==="animation"?"🎞️":"🧩";var cover=m.thumbnail?'<img src="'+esc(m.thumbnail)+'" alt="" loading="lazy">':'<span class="ph">'+ic+'</span>';return '<button class="home-media-card '+(featured?'featured':'')+'" onclick="openMedia(&quot;'+esc(m.id)+'&quot;)"><span class="cover">'+cover+'<span class="kind">'+esc(mediaTypeLabel(m.media_type))+'</span></span><span class="info"><b>'+esc(v.t||"")+'</b><span>'+esc(v.d||"")+'</span></span></button>';}
+  box.innerHTML=intro+'<div class="home-media-editorial">'+card(list[0],true)+'<div class="home-media-side">'+list.slice(1).map(function(m){return card(m,false);}).join("")+'</div></div>';
 }
 function formatMediaDuration(seconds){var n=Math.max(0,parseInt(seconds,10)||0),h=Math.floor(n/3600),m=Math.floor((n%3600)/60),sec=n%60;return h?h+":"+String(m).padStart(2,"0")+":"+String(sec).padStart(2,"0"):m+":"+String(sec).padStart(2,"0");}
 function mediaSafeUrl(raw){var u=String(raw||"").trim();if(!u)return "";try{var p=new URL(u);return (p.protocol==="https:"||p.protocol==="http:")?p.href:"";}catch(e){return "";}}
