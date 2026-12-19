@@ -966,6 +966,17 @@ body.started #bottomNav{display:flex}
 @media(max-width:760px){.media-category-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.media-category-tile>.media-type-cover{min-height:118px}}
 </style>
 
+
+/* v34.1 — portrait motion cover + reliable visible player */
+.media-card.media-portrait .cover{aspect-ratio:4/5;background:#eaf2f4}
+.media-card.media-portrait .cover img{object-fit:contain;object-position:center;background:#eaf2f4}
+.home-media-card.home-media-portrait .cover{aspect-ratio:4/5;background:#eaf2f4}
+.home-media-card.home-media-portrait .cover img{object-fit:contain;object-position:center;background:#eaf2f4}
+.media-play-overlay{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:66px;height:66px;border-radius:50%;display:grid;place-items:center;padding-left:4px;background:rgba(7,48,68,.82);border:2px solid rgba(255,255,255,.94);color:#fff;font-size:27px;line-height:1;box-shadow:0 6px 24px rgba(0,0,0,.28);pointer-events:none;z-index:3}
+.media-embed-wrap{width:100%;display:flex;flex-direction:column;align-items:stretch}
+.media-detail .visual .media-embed-wrap iframe{display:block;width:100%;aspect-ratio:16/9;min-height:220px;max-height:70vh;border:0}
+.media-embed-fallback{display:block;padding:11px 14px;text-align:center;background:#f3f8fa;color:#126579;font-size:.82rem;font-weight:700;text-decoration:none}
+@media(max-width:650px){.home-media-card.home-media-portrait .cover{aspect-ratio:4/5}.media-card.media-portrait .cover{aspect-ratio:4/5}.media-play-overlay{width:58px;height:58px;font-size:24px}}
 </style>
 <link rel="stylesheet" href="./tara-responsive-layout.css">
 </head>
@@ -3735,7 +3746,7 @@ function renderMediaPage(){
   var cats=["animation","podcast","video","infographic"];
   var visibleCats=ST.mediaType==="all"?cats:cats.filter(function(type){return type===ST.mediaType;});
   var categoryTiles='<div class="media-category-grid">'+visibleCats.map(function(type){return '<button class="media-category-tile '+(ST.mediaType===type?'selected':'')+'" onclick="setMediaType(\\\''+type+'\\\')">'+mediaTypeCover(type)+'<span>'+esc(mediaTypeLabel(type))+'</span></button>';}).join("")+'</div>';
-  var content=list.length?'<div class="media-grid">'+list.map(function(m){var v=m[ST.lang]||m.fa||{},dur=m.duration_seconds?'<span>⏱ '+esc(formatMediaDuration(m.duration_seconds))+'</span>':"";return '<button class="media-card" onclick="openMedia(\''+esc(m.id)+'\')"><div class="cover">'+(m.thumbnail?'<img src="'+esc(m.thumbnail)+'" alt="" loading="lazy">':mediaTypeCover(m.media_type))+'<span class="kind">'+esc(mediaTypeLabel(m.media_type))+'</span></div><div class="body"><h3>'+esc(v.t||"")+'</h3><p>'+esc(v.d||"")+'</p><div class="foot"><span>'+esc(T("media_play"))+' ❯</span>'+dur+'</div></div></button>';}).join("")+'</div>':'<div class="empty-state"><div class="e">🎬</div><p>'+esc(T("media_empty"))+'</p></div>';
+  var content=list.length?'<div class="media-grid">'+list.map(function(m){var v=m[ST.lang]||m.fa||{},dur=m.duration_seconds?'<span>⏱ '+esc(formatMediaDuration(m.duration_seconds))+'</span>':"",portrait=m.id==="tara-motion-intro-20261219",play=portrait?'<span class="media-play-overlay" aria-hidden="true">▶</span>':"";return '<button class="media-card '+(portrait?'media-portrait':'')+'" onclick="openMedia(\\''+esc(m.id)+'\\')"><div class="cover">'+(m.thumbnail?'<img src="'+esc(m.thumbnail)+'" alt="" loading="lazy">':mediaTypeCover(m.media_type))+play+'<span class="kind">'+esc(mediaTypeLabel(m.media_type))+'</span></div><div class="body"><h3>'+esc(v.t||"")+'</h3><p>'+esc(v.d||"")+'</p><div class="foot"><span>'+esc(T("media_play"))+' ❯</span>'+dur+'</div></div></button>';}).join("")+'</div>':'<div class="empty-state"><div class="e">🎬</div><p>'+esc(T("media_empty"))+'</p></div>';
   $("#mediaWrap").innerHTML=categoryTiles+content;
   observeReveals();
 }
@@ -3744,7 +3755,7 @@ function renderHomeMedia(){
   var list=(DB.media||[]).filter(function(m){return m.status==="published";}).sort(function(a,b){return (b.updated_at||b.created_at||"").localeCompare(a.updated_at||a.created_at||"");}).slice(0,3);
   var intro='<p class="home-media-intro">'+esc(T("media_home_intro"))+'</p>';
   if(!list.length){box.innerHTML=intro+'<div class="home-media-showcase-empty"><div class="home-media-empty-art"><span>✦</span><b>رسانه، آگاهی، همراهی</b><small>یادگیری در مسیر رشد و توانمندی</small><div class="home-media-type-icons"><i>🎞️</i><i>🎧</i><i>▶️</i><i>🧩</i></div></div><div class="home-media-empty-copy"><b>'+esc(T("media_home_empty"))+'</b><button class="btn btn-primary sm" onclick="go(\'media\')">'+esc(T("media_home_more"))+'</button></div></div>';return;}
-  function card(m,featured){var v=m[ST.lang]||m.fa||{},ic=m.media_type==="podcast"?"🎧":m.media_type==="video"?"▶️":m.media_type==="animation"?"🎞️":"🧩";var cover=m.thumbnail?'<img src="'+esc(m.thumbnail)+'" alt="" loading="lazy">':mediaTypeCover(m.media_type);return '<button class="home-media-card '+(featured?'featured':'')+'" onclick="openMedia(&quot;'+esc(m.id)+'&quot;)"><span class="cover">'+cover+'<span class="kind">'+esc(mediaTypeLabel(m.media_type))+'</span></span><span class="info"><b>'+esc(v.t||"")+'</b><span>'+esc(v.d||"")+'</span></span></button>';}
+  function card(m,featured){var v=m[ST.lang]||m.fa||{},ic=m.media_type==="podcast"?"🎧":m.media_type==="video"?"▶️":m.media_type==="animation"?"🎞️":"🧩",portrait=m.id==="tara-motion-intro-20261219";var cover=m.thumbnail?'<img src="'+esc(m.thumbnail)+'" alt="" loading="lazy">':mediaTypeCover(m.media_type),play=portrait?'<span class="media-play-overlay" aria-hidden="true">▶</span>':"";return '<button class="home-media-card '+(featured?'featured':'')+(portrait?' home-media-portrait':'')+'" onclick="openMedia(&quot;'+esc(m.id)+'&quot;)"><span class="cover">'+cover+play+'<span class="kind">'+esc(mediaTypeLabel(m.media_type))+'</span></span><span class="info"><b>'+esc(v.t||"")+'</b><span>'+esc(v.d||"")+'</span></span></button>';}
   box.innerHTML=intro+'<div class="home-media-editorial">'+card(list[0],true)+'<div class="home-media-side">'+list.slice(1).map(function(m){return card(m,false);}).join("")+'</div></div>';
 }
 function formatMediaDuration(seconds){var n=Math.max(0,parseInt(seconds,10)||0),h=Math.floor(n/3600),m=Math.floor((n%3600)/60),sec=n%60;return h?h+":"+String(m).padStart(2,"0")+":"+String(sec).padStart(2,"0"):m+":"+String(sec).padStart(2,"0");}
@@ -3756,7 +3767,7 @@ function mediaPlayerHtml(m){
   if(type==="podcast"&&/\.(mp3|m4a|aac|ogg|wav|opus)$/.test(low))return '<audio controls preload="metadata" src="'+esc(url)+'">'+esc(T("media_external"))+'</audio>';
   if((type==="video"||type==="animation")&&/\.(mp4|webm|ogv|mov)$/.test(low))return '<video controls playsinline preload="metadata" src="'+esc(url)+'">'+esc(T("media_external"))+'</video>';
   var aparat=url.match(/(?:aparat\.com\/v\/|aparat\.com\/video\/video\/embed\/videohash\/)([A-Za-z0-9]+)/i);
-  if(aparat&&(type==="video"||type==="animation"))return '<iframe src="https://www.aparat.com/video/video/embed/videohash/'+aparat[1]+'/vt/frame" title="'+esc((m[ST.lang]||m.fa||{}).t||"Tara media")+'" loading="lazy" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>';
+  if(aparat&&(type==="video"||type==="animation"))return '<div class="media-embed-wrap"><iframe src="https://www.aparat.com/video/video/embed/videohash/'+aparat[1]+'/vt/frame" title="'+esc((m[ST.lang]||m.fa||{}).t||"Tara media")+'" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe><a class="media-embed-fallback" href="'+esc(url)+'" target="_blank" rel="noopener">اگر ویدئو در این صفحه پخش نشد، مشاهده مستقیم در آپارات ↗</a></div>';
   var yt=url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
   if(yt&&(type==="video"||type==="animation"))return '<iframe src="https://www.youtube-nocookie.com/embed/'+yt[1]+'" title="'+esc((m[ST.lang]||m.fa||{}).t||"Tara media")+'" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>';
   return '<a class="btn btn-primary" href="'+esc(url)+'" target="_blank" rel="noopener">'+esc(T("media_external"))+' ↗</a>';
