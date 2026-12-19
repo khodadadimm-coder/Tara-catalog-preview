@@ -4792,6 +4792,41 @@ function bindAdmin(){
     if(e.target===this) closeAdmin();
   });
 }
+
+/* بازیابی رمز مدیر: لینک ایمیل Supabase با type=recovery به همین صفحه بازمی‌گردد. */
+function taraHandlePasswordRecovery(){
+  var hp=new URLSearchParams((window.location.hash||"").replace(/^#/,""));
+  if(hp.get("type")!=="recovery" || !hp.get("access_token")) return;
+  var recoveryToken=hp.get("access_token");
+  var wrap=document.createElement("div");
+  wrap.id="taraRecoveryLayer";
+  wrap.style.cssText="position:fixed;inset:0;z-index:999999;background:rgba(8,20,38,.78);display:flex;align-items:center;justify-content:center;padding:18px;direction:rtl";
+  wrap.innerHTML='<div style="width:min(100%,430px);background:#fff;border-radius:20px;padding:24px;box-shadow:0 20px 70px #0005;color:#172033;font-family:inherit"><h3 style="margin:0 0 10px;font-size:20px">تعیین رمز جدید مدیر</h3><p style="font-size:14px;line-height:1.9;margin:0 0 16px">لینک بازیابی تأیید شد. رمز جدید را دو بار وارد کنید.</p><label style="display:block;font-size:13px;margin:10px 0 6px">رمز جدید</label><input id="taraNewPass" type="password" autocomplete="new-password" style="box-sizing:border-box;width:100%;padding:13px;border:1px solid #ccd5e2;border-radius:10px;font:inherit"><label style="display:block;font-size:13px;margin:12px 0 6px">تکرار رمز جدید</label><input id="taraNewPass2" type="password" autocomplete="new-password" style="box-sizing:border-box;width:100%;padding:13px;border:1px solid #ccd5e2;border-radius:10px;font:inherit"><div id="taraRecoveryMsg" role="status" style="font-size:13px;line-height:1.8;margin:12px 0;color:#b42318"></div><button id="taraSaveNewPass" type="button" style="width:100%;padding:13px;border:0;border-radius:11px;background:#087f8c;color:white;font:inherit;font-weight:700">ذخیره رمز جدید</button></div>';
+  document.body.appendChild(wrap);
+  document.getElementById("taraSaveNewPass").addEventListener("click",function(){
+    var p1=document.getElementById("taraNewPass").value;
+    var p2=document.getElementById("taraNewPass2").value;
+    var msg=document.getElementById("taraRecoveryMsg");
+    if(p1.length<8){msg.textContent="رمز باید حداقل ۸ کاراکتر داشته باشد.";return;}
+    if(p1!==p2){msg.textContent="دو رمز واردشده یکسان نیستند.";return;}
+    var base=(sGet("tara_supa_url")||"").replace(/\/+$/,"");
+    var key=sGet("tara_supa_key")||"";
+    if(!base||!key){msg.textContent="اتصال Supabase در این مرورگر پیدا نشد. ابتدا همان نسخه پیش‌نمایش را با تنظیمات اتصال باز کنید.";return;}
+    var btn=document.getElementById("taraSaveNewPass");
+    btn.disabled=true;btn.textContent="در حال ذخیره…";msg.style.color="#475467";msg.textContent="در حال ارتباط امن با Supabase…";
+    fetch(base+"/auth/v1/user",{method:"PUT",headers:{"apikey":key,"Authorization":"Bearer "+recoveryToken,"Content-Type":"application/json"},body:JSON.stringify({password:p1})})
+      .then(function(r){return r.json().then(function(j){return {ok:r.ok,j:j};});})
+      .then(function(res){
+        if(!res.ok){throw new Error(res.j.msg||res.j.message||res.j.error_description||"ذخیره رمز انجام نشد.");}
+        try{window.history.replaceState(null,document.title,window.location.pathname+window.location.search);}catch(e){}
+        wrap.innerHTML='<div style="width:min(100%,430px);background:#fff;border-radius:20px;padding:26px;text-align:center;color:#172033;font-family:inherit"><h3 style="margin:0 0 10px;color:#087f8c">رمز جدید ذخیره شد</h3><p style="font-size:14px;line-height:1.9">اکنون می‌توانید به پنل مدیریت برگردید و با ایمیل مدیر و رمز جدید وارد شوید.</p><button id="taraRecoveryDone" type="button" style="width:100%;padding:13px;border:0;border-radius:11px;background:#087f8c;color:white;font:inherit;font-weight:700">بازگشت به کاتالوگ</button></div>';
+        document.getElementById("taraRecoveryDone").addEventListener("click",function(){wrap.remove();});
+      })
+      .catch(function(e){btn.disabled=false;btn.textContent="ذخیره رمز جدید";msg.style.color="#b42318";msg.textContent="خطا: "+String(e.message||e);});
+  });
+}
+taraHandlePasswordRecovery();
+
 window.addEventListener("scroll",function(){var b=document.getElementById("backToTop");if(b)b.classList.toggle("visible",window.scrollY>1000);},{passive:true});
 </script>
 </body>
