@@ -3723,7 +3723,8 @@ function renderMediaPage(){
   /* فیلتر موضوعی از این صفحه حذف شده است؛ فقط نوع رسانه نمایش داده می‌شود. */
   var list=mediaFiltered();
   var cats=["animation","podcast","video","infographic"];
-  var categoryTiles='<div class="media-category-grid">'+cats.map(function(type){return '<button class="media-category-tile '+(ST.mediaType===type?'selected':'')+'" onclick="setMediaType(\''+type+'\')">'+mediaTypeCover(type)+'<span>'+esc(mediaTypeLabel(type))+'</span></button>';}).join("")+'</div>';
+  var visibleCats=ST.mediaType==="all"?cats:cats.filter(function(type){return type===ST.mediaType;});
+  var categoryTiles='<div class="media-category-grid">'+visibleCats.map(function(type){return '<button class="media-category-tile '+(ST.mediaType===type?'selected':'')+'" onclick="setMediaType(\\\''+type+'\\\')">'+mediaTypeCover(type)+'<span>'+esc(mediaTypeLabel(type))+'</span></button>';}).join("")+'</div>';
   var content=list.length?'<div class="media-grid">'+list.map(function(m){var v=m[ST.lang]||m.fa||{},dur=m.duration_seconds?'<span>⏱ '+esc(formatMediaDuration(m.duration_seconds))+'</span>':"";return '<button class="media-card" onclick="openMedia(\''+esc(m.id)+'\')"><div class="cover">'+(m.thumbnail?'<img src="'+esc(m.thumbnail)+'" alt="" loading="lazy">':mediaTypeCover(m.media_type))+'<span class="kind">'+esc(mediaTypeLabel(m.media_type))+'</span></div><div class="body"><h3>'+esc(v.t||"")+'</h3><p>'+esc(v.d||"")+'</p><div class="foot"><span>'+esc(T("media_play"))+' ❯</span>'+dur+'</div></div></button>';}).join("")+'</div>':'<div class="empty-state"><div class="e">🎬</div><p>'+esc(T("media_empty"))+'</p></div>';
   $("#mediaWrap").innerHTML=categoryTiles+content;
   observeReveals();
