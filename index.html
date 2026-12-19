@@ -3745,7 +3745,9 @@ function mediaPlayerHtml(m){
   if(type==="infographic"&&/\.(png|jpe?g|webp|gif|svg)$/.test(low))return '<img src="'+esc(url)+'" alt="'+esc((m[ST.lang]||m.fa||{}).t||"")+'" style="width:100%;height:auto;max-height:75vh;object-fit:contain">';
   if(type==="podcast"&&/\.(mp3|m4a|aac|ogg|wav|opus)$/.test(low))return '<audio controls preload="metadata" src="'+esc(url)+'">'+esc(T("media_external"))+'</audio>';
   if((type==="video"||type==="animation")&&/\.(mp4|webm|ogv|mov)$/.test(low))return '<video controls playsinline preload="metadata" src="'+esc(url)+'">'+esc(T("media_external"))+'</video>';
-  var aparat=url.match(/(?:aparat\.com\/v\/|aparat\.com\/video\/video\/embed\/videohash\/)([A-Za-z0-9]+)/i);\n  if(aparat&&(type==="video"||type==="animation"))return '<iframe src="https://www.aparat.com/video/video/embed/videohash/'+aparat[1]+'/vt/frame" title="'+esc((m[ST.lang]||m.fa||{}).t||"Tara media")+'" loading="lazy" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>';\n  var yt=url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
+  var aparat=url.match(/(?:aparat\.com\/v\/|aparat\.com\/video\/video\/embed\/videohash\/)([A-Za-z0-9]+)/i);
+  if(aparat&&(type==="video"||type==="animation"))return '<iframe src="https://www.aparat.com/video/video/embed/videohash/'+aparat[1]+'/vt/frame" title="'+esc((m[ST.lang]||m.fa||{}).t||"Tara media")+'" loading="lazy" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>';
+  var yt=url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
   if(yt&&(type==="video"||type==="animation"))return '<iframe src="https://www.youtube-nocookie.com/embed/'+yt[1]+'" title="'+esc((m[ST.lang]||m.fa||{}).t||"Tara media")+'" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>';
   return '<a class="btn btn-primary" href="'+esc(url)+'" target="_blank" rel="noopener">'+esc(T("media_external"))+' ↗</a>';
 }
