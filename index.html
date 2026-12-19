@@ -2232,7 +2232,17 @@ function supaPull(cb){
     done++;
     if(done < todo.length) return;
     /* پاسخ موفقِ آرایه‌ای، حتی اگر خالی باشد، منبع معتبر داده است؛ حذف‌ها نیز باید منعکس شوند. */
-    if(Array.isArray(data.banners)) DB.banners = data.banners;
+    /* بنرهای پیش‌فرض: پاسخ خالی Supabase نباید اسلایدهای سربرگ را حذف کند.
+       اگر جدول بنرها رکورد دارد، داده‌ی آنلاین مرجع است؛ اگر خالی است، داده‌ی محلی
+       حفظ می‌شود و در نصب تازه/خالی، سه بنر پیش‌فرض بازگردانده می‌شوند. */
+    if(Array.isArray(data.banners) && data.banners.length){
+      DB.banners = data.banners;
+    } else if(Array.isArray(data.banners) && !data.banners.length){
+      if(!Array.isArray(DB.banners) || !DB.banners.length){
+        DB.banners = _clone(DEFAULT_BANNERS);
+        saveDB();
+      }
+    }
     if(Array.isArray(data.specs)) DB.specialists = data.specs;
     if(Array.isArray(data.articles)){
       DB.articles = data.articles;
