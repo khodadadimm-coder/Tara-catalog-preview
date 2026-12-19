@@ -961,7 +961,7 @@ body.started #bottomNav{display:flex}
 .media-category-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin:12px 16px 8px}
 .media-category-tile{min-width:0;overflow:hidden;padding:0;border:1px solid var(--line);border-radius:17px;background:var(--card);box-shadow:var(--sh-1);text-align:center;cursor:pointer;transition:transform .18s,border-color .18s}
 .media-category-tile:hover,.media-category-tile.selected{transform:translateY(-2px);border-color:var(--teal)}
-.media-category-tile>.media-type-cover{height:auto;min-height:145px;aspect-ratio:1.55/1}
+.media-category-tile>.media-type-cover{display:flex!important;width:100%;height:auto!important;min-height:145px;aspect-ratio:1.55/1;visibility:visible!important;opacity:1!important}
 .media-category-tile>span:last-child{display:block;padding:10px 6px 12px;color:var(--ink);font-size:.82rem;font-weight:700;line-height:1.6}
 @media(max-width:760px){.media-category-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.media-category-tile>.media-type-cover{min-height:118px}}
 </style>
@@ -3707,12 +3707,12 @@ function renderFamilyPage(){
 function mediaTypeLabel(type){var k={animation:"media_animation",podcast:"media_podcast",video:"media_video",infographic:"media_infographic"};return T(k[type]||"media_title");}
 function mediaTypeCover(type){
   var meta={
-    animation:{icon:"✦",sub:"حرکت و یادگیری",cls:"animation"},
-    podcast:{icon:"♫",sub:"شنیدن و آموختن",cls:"podcast"},
-    video:{icon:"▶",sub:"آموزش تصویری",cls:"video"},
-    infographic:{icon:"▦",sub:"دانش در یک نگاه",cls:"infographic"}
-  }[type]||{icon:"✦",sub:"رسانه آموزشی",cls:"animation"};
-  return '<div class="media-type-cover '+meta.cls+'"><span class="cover-orbit"></span><b>'+meta.icon+'</b><small>'+meta.sub+'</small><i></i></div>';
+    animation:{icon:"✦",sub:"حرکت و یادگیری",cls:"animation",bg:"linear-gradient(135deg,#0d536e,#168a9a 58%,#83c8bd)"},
+    podcast:{icon:"♫",sub:"شنیدن و آموختن",cls:"podcast",bg:"linear-gradient(135deg,#143f69,#246f9b 55%,#8abec9)"},
+    video:{icon:"▶",sub:"آموزش تصویری",cls:"video",bg:"linear-gradient(135deg,#164f70,#267d91 55%,#9bc8bd)"},
+    infographic:{icon:"▦",sub:"دانش در یک نگاه",cls:"infographic",bg:"linear-gradient(135deg,#315b72,#438d91 55%,#c2d8c8)"}
+  }[type]||{icon:"✦",sub:"رسانه آموزشی",cls:"animation",bg:"linear-gradient(135deg,#0d536e,#168a9a 58%,#83c8bd)"};
+  return '<div class="media-type-cover '+meta.cls+'" style="background:'+meta.bg+'"><span class="cover-orbit"></span><b>'+meta.icon+'</b><small>'+meta.sub+'</small><i></i></div>';
 }
 function mediaFiltered(){return (DB.media||[]).filter(function(m){return m.status==="published"&&(ST.mediaType==="all"||m.media_type===ST.mediaType);}).sort(function(a,b){return (a.sort_order||0)-(b.sort_order||0);});}
 function setMediaType(type){ST.mediaType=type;renderMediaPage();}
@@ -4789,7 +4789,7 @@ function bindAdmin(){
     if(e.target===this) closeAdmin();
   });
 }
-window.addEventListener("scroll",function(){var b=document.getElementById("backToTop");if(b)b.classList.toggle("visible",window.scrollY>700);},{passive:true});
+window.addEventListener("scroll",function(){var b=document.getElementById("backToTop");if(b)b.classList.toggle("visible",window.scrollY>1000);},{passive:true});
 </script>
 </body>
 </html>
