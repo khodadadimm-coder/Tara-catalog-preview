@@ -964,20 +964,32 @@ body.started #bottomNav{display:flex}
 .media-category-tile>.media-type-cover{display:flex!important;width:100%;height:auto!important;min-height:145px;aspect-ratio:1.55/1;visibility:visible!important;opacity:1!important}
 .media-category-tile>span:last-child{display:block;padding:10px 6px 12px;color:var(--ink);font-size:.82rem;font-weight:700;line-height:1.6}
 @media(max-width:760px){.media-category-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.media-category-tile>.media-type-cover{min-height:118px}}
-/* v34.2 — compact media entry, category-first browsing, proportional covers */
+/* v34.3 — media library poster grid and full-frame portrait playback */
 .home-media-type-icons{display:flex;align-items:center;justify-content:flex-start;gap:12px;margin:2px 16px 0}
 .home-media-icon{width:48px;height:48px;display:grid;place-items:center;border:1px solid var(--line);border-radius:14px;background:var(--surface);box-shadow:var(--shadow-sm);cursor:pointer}
 .home-media-icon i{font-style:normal;font-size:1.35rem;line-height:1}
 .home-media-icon:focus-visible,.media-category-tile:focus-visible{outline:2px solid var(--teal);outline-offset:3px}
 .media-category-hint{margin:8px 16px 22px;padding:12px 14px;border:1px dashed var(--line);border-radius:12px;color:var(--muted);font-size:.82rem;text-align:center;line-height:1.9}
 .media-category-tile.selected{border-color:var(--teal);box-shadow:0 0 0 2px rgba(22,138,154,.12)}
-.media-card.media-portrait .cover{aspect-ratio:16/9;background:#eaf2f4}
-.media-card.media-portrait .cover img{object-fit:contain;object-position:center;background:#eaf2f4}
+.media-grid-posters{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:10px 14px 24px}
+.media-grid-posters .media-card .cover{aspect-ratio:2/3;background:#eaf2f4}
+.media-grid-posters .media-card .cover img{object-fit:contain;object-position:center;background:#eaf2f4}
+.media-grid-posters .media-card .body{padding:9px 10px 11px;gap:4px}
+.media-grid-posters .media-card h3{font-size:.82rem;line-height:1.65;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.media-grid-posters .media-card p{font-size:.7rem;-webkit-line-clamp:2}
+.media-grid-posters .media-card .foot{font-size:.68rem}
 .media-play-overlay{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:54px;height:54px;border-radius:50%;display:grid;place-items:center;padding-left:4px;background:rgba(7,48,68,.82);border:2px solid rgba(255,255,255,.94);color:#fff;font-size:23px;line-height:1;box-shadow:0 6px 24px rgba(0,0,0,.28);pointer-events:none;z-index:3}
+.media-detail-portrait .visual{padding:12px;background:#102b3c;min-height:0}
+.media-detail-portrait .visual video,.media-detail-portrait .visual iframe{display:block;width:auto!important;height:min(76svh,760px)!important;max-width:100%!important;max-height:76svh!important;aspect-ratio:9/16!important;min-height:0!important;margin:0 auto;object-fit:contain;background:#071b28}
+.media-detail-portrait .visual .media-embed-wrap{width:100%;align-items:center}
+.media-detail-portrait .visual .media-embed-wrap iframe{width:min(100%,420px)!important;height:min(76svh,760px)!important;aspect-ratio:9/16!important;max-height:76svh!important}
+.media-detail-portrait .visual video{width:auto!important;max-width:100%;height:min(76svh,760px);object-fit:contain}
 .media-embed-wrap{width:100%;display:flex;flex-direction:column;align-items:stretch}
 .media-detail .visual .media-embed-wrap iframe{display:block;width:100%;aspect-ratio:16/9;min-height:220px;max-height:520px;border:0}
 .media-embed-fallback{display:block;padding:11px 14px;text-align:center;background:#f3f8fa;color:#126579;font-size:.82rem;font-weight:700;text-decoration:none}
-@media(max-width:650px){.home-media-type-icons{gap:9px}.home-media-icon{width:44px;height:44px}.media-card.media-portrait .cover{aspect-ratio:16/9}.media-play-overlay{width:48px;height:48px;font-size:21px}}
+@media(min-width:620px){.media-grid-posters{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}}
+@media(min-width:1050px){.media-grid-posters{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}}
+@media(max-width:650px){.home-media-type-icons{gap:9px}.home-media-icon{width:44px;height:44px}.media-grid-posters .media-card .body{padding:8px}.media-detail-portrait .visual{padding:8px}.media-detail-portrait .visual video,.media-detail-portrait .visual iframe{height:min(72svh,680px)!important;max-height:72svh!important}.media-detail-portrait .visual .media-embed-wrap iframe{height:min(72svh,680px)!important;max-height:72svh!important}.media-play-overlay{width:48px;height:48px;font-size:21px}}
 </style>
 <link rel="stylesheet" href="./tara-responsive-layout.css">
 </head>
@@ -3751,7 +3763,7 @@ function renderMediaPage(){
   if(ST.mediaType==="choose"){
     content='<div class="media-category-hint">برای مشاهده محتوا، یکی از دسته‌بندی‌های بالا را انتخاب کنید.</div>';
   }else if(list.length){
-    content='<div class="media-grid">'+list.map(function(m){
+    content='<div class="media-grid '+(ST.mediaType==="animation"?'media-grid-posters':'')+'">'+list.map(function(m){
       var v=m[ST.lang]||m.fa||{},dur=m.duration_seconds?'<span>⏱ '+esc(formatMediaDuration(m.duration_seconds))+'</span>':"",portrait=m.id==="tara-motion-intro-20261219",play=portrait?'<span class="media-play-overlay" aria-hidden="true">▶</span>':"";
       return '<button class="media-card '+(portrait?'media-portrait':'')+'" onclick="openMedia(\''+esc(m.id)+'\')"><div class="cover">'+(m.thumbnail?'<img src="'+esc(m.thumbnail)+'" alt="" loading="lazy">':mediaTypeCover(m.media_type))+play+'<span class="kind">'+esc(mediaTypeLabel(m.media_type))+'</span></div><div class="body"><h3>'+esc(v.t||"")+'</h3><p>'+esc(v.d||"")+'</p><div class="foot"><span>'+esc(T("media_play"))+' ❯</span>'+dur+'</div></div></button>';
     }).join("")+'</div>';
@@ -3792,7 +3804,7 @@ function renderMediaDetailPage(){
   var m=(DB.media||[]).find(function(x){return x.id===ST.mediaCurrentId&&x.status==="published";});
   if(!m){$("#mediaDetailWrap").innerHTML='<div class="empty-state"><p>'+esc(T("media_empty"))+'</p><button class="btn btn-outline" onclick="go(\'media\')">'+esc(T("media_back"))+'</button></div>';return;}
   var v=m[ST.lang]||m.fa||{},dur=m.duration_seconds?'<span>⏱ '+esc(T("media_duration"))+': '+esc(formatMediaDuration(m.duration_seconds))+'</span>':"";
-  $("#mediaDetailWrap").innerHTML='<div class="pg-backrow"><button class="pd-back" onclick="go(\'media\')" aria-label="Back">❯</button><span>'+esc(T("media_back"))+'</span><button class="pd-back home-btn" onclick="go(\'home\')" aria-label="Home">🏠</button></div><article class="media-detail"><div class="visual">'+mediaPlayerHtml(m)+'</div><div class="content"><div class="meta"><span>'+esc(mediaTypeLabel(m.media_type))+'</span><span>'+esc(artCatLbl(m.cat))+'</span>'+dur+'</div><h2>'+esc(v.t||"")+'</h2><p class="desc">'+esc(v.d||"")+'</p></div></article>';
+  $("#mediaDetailWrap").innerHTML='<div class="pg-backrow"><button class="pd-back" onclick="go(\'media\')" aria-label="Back">❯</button><span>'+esc(T("media_back"))+'</span><button class="pd-back home-btn" onclick="go(\'home\')" aria-label="Home">🏠</button></div><article class="media-detail '+(m.media_type==="animation"?'media-detail-portrait':'')+'"><div class="visual">'+mediaPlayerHtml(m)+'</div><div class="content"><div class="meta"><span>'+esc(mediaTypeLabel(m.media_type))+'</span><span>'+esc(artCatLbl(m.cat))+'</span>'+dur+'</div><h2>'+esc(v.t||"")+'</h2><p class="desc">'+esc(v.d||"")+'</p></div></article>';
 }
 function openArticle(id){
   var a = artById(id); if(!a) return;
