@@ -614,3 +614,61 @@ body.started #bottomNav .nav-inner {
 @media (min-width: 600px) and (max-width: 1023px) {
   .banner-slide { height: clamp(230px, 30vw, 300px) !important; }
 }
+
+
+/* ===== 2026-12-23: preserve banner artwork + balanced Aparat player ===== */
+/* Keep the reduced hero height, but never crop or stretch uploaded banner artwork.
+   The source image remains at its natural proportions inside the slide. */
+@media (min-width: 600px) {
+  .banner-slide {
+    background: linear-gradient(135deg, #e8f1f5 0%, #d7e7ee 100%);
+  }
+  .banner-slide img {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: contain !important;
+    object-position: center center !important;
+    transform: none !important;
+    transition: none !important;
+  }
+  .banner-slide:hover img {
+    transform: none !important;
+  }
+}
+@media (min-width: 1024px) {
+  .banner-slide {
+    height: clamp(280px, 24vw, 340px) !important;
+  }
+}
+@media (min-width: 600px) and (max-width: 1023px) {
+  .banner-slide {
+    height: clamp(230px, 29vw, 290px) !important;
+  }
+}
+
+/* Aparat embeds are landscape player frames even when the video inside is portrait.
+   Limit the desktop player to a comfortable half-screen-like width; keep it fluid
+   on smaller screens and preserve Aparat's native 16:9 viewport. */
+.media-detail-portrait .visual {
+  justify-content: center !important;
+  align-items: flex-start !important;
+}
+.media-detail-portrait .visual .media-embed-wrap {
+  width: min(100%, 720px) !important;
+  max-width: 720px !important;
+  margin-inline: auto !important;
+  align-items: center !important;
+}
+.media-detail-portrait .visual .media-embed-wrap iframe {
+  width: 100% !important;
+  height: auto !important;
+  aspect-ratio: 16 / 9 !important;
+  min-height: 0 !important;
+  max-height: none !important;
+}
+@media (max-width: 650px) {
+  .media-detail-portrait .visual .media-embed-wrap {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+}
