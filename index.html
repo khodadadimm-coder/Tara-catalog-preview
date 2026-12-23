@@ -2365,16 +2365,17 @@ function supaSyncRecord(table, row, label, cb){
       }).catch(function(){ var msg="خطای شبکه هنگام همگام‌سازی "+label+"."; if(cb) cb(false,msg); else toast("ذخیره محلی انجام شد؛ "+msg,"err"); });
     });
 }
-function supaDeleteRecord(table, id, label){
-  if(!SUPA.ok) return;
-  if(!SUPA.token){ toast("حذف فقط محلی انجام شد؛ برای همگام‌سازی آنلاین ابتدا وارد پنل مدیریت شوید.", "err"); return; }
-  if(!id) return;
+function supaDeleteRecord(table, id, label, cb){
+  if(!SUPA.ok){if(cb)cb(false,"اتصال Supabase تنظیم نشده است.");return;}
+  if(!SUPA.token){var noAuth="برای حذف آنلاین ابتدا وارد پنل مدیریت شوید.";if(cb)cb(false,noAuth);else toast(noAuth,"err");return;}
+  if(!id){if(cb)cb(false,"شناسه رکورد معتبر نیست.");return;}
   supaFetch(SUPA.url + "/rest/v1/" + table + "?id=eq." + encodeURIComponent(String(id)),
     {method:"DELETE", headers:Object.assign({"Prefer":"return=minimal"}, supaHeaders())},
     function(fp){
       fp.then(function(r){
-        if(!r.ok) supaErrBody(r,function(e){ toast("حذف محلی انجام شد؛ حذف آنلاین "+label+" ناموفق بود: "+supaFormatErr(r.status,e),"err"); });
-      }).catch(function(){ toast("حذف محلی انجام شد؛ خطای شبکه هنگام همگام‌سازی حذف "+label+".","err"); });
+        if(r.ok){if(cb)cb(true,"");return;}
+        supaErrBody(r,function(e){var msg="حذف آنلاین "+label+" ناموفق بود: "+supaFormatErr(r.status,e);if(cb)cb(false,msg);else toast(msg,"err");});
+      }).catch(function(e){var msg="خطای شبکه هنگام حذف "+label+": "+String(e.message||e);if(cb)cb(false,msg);else toast(msg,"err");});
     });
 }
 function supaPush(cb){
@@ -4602,7 +4603,13 @@ function admRenderMedia(){
 }
 function admNewMedia(){ST.admForm={type:"media",id:null,thumbnail:""};admRenderMedia();}
 function admEditMedia(id){var m=(DB.media||[]).find(function(x){return x.id===id;});if(!m)return;ST.admForm={type:"media",id:id,thumbnail:m.thumbnail||""};admRenderMedia();}
-function admDelMedia(id){if(!confirm("این رسانه حذف شود؟"))return;DB.media=(DB.media||[]).filter(function(m){return m.id!==id;});saveDB();supaDeleteRecord("tara_media",id,"رسانه");admRenderMedia();toast("رسانه حذف شد","ok");}
+function admDelMedia(id){
+  if(!confirm("این رسانه حذف شود؟"))return;
+  supaDeleteRecord("tara_media",id,"رسانه",function(ok,msg){
+    if(!ok){admStatus(msg,false);return;}
+    DB.media=(DB.media||[]).filter(function(m){return m.id!==id;});saveDB();admRenderMedia();toast("رسانه از Supabase حذف شد","ok");
+  });
+}
 function admMediaForm(id){
   var m=id?(DB.media||[]).find(function(x){return x.id===id;}):null,f=ST.admForm||{};
   var types=[["animation","موشن‌گرافی و انیمیشن"],["podcast","پادکست آموزشی"],["video","ویدئوی آموزشی"],["infographic","اینفوگرافیک"]];
@@ -4766,29 +4773,33 @@ function admRenderReviews(){
   $("#admBody").innerHTML = html;
 }
 function admSaveReview(){
-  var txt = $("#arT").value.trim(), name = $("#arN").value.trim();
-  if(!txt || !name){ admStatus(ADM.f_err_generic||"❌", false); return; }
-  var relFa = $("#arR").value.trim(), relEn = $("#arRe").value.trim();
-  var savedReview={
-    id:"rev"+Date.now(),
-    text:{fa:txt, en:txt}, name:name,
-    relation:{fa:relFa||"", en:relEn||relFa||""},
-    area:{fa:$("#arA").value.trim(), en:$("#arA").value.trim()},
-    date:$("#arDt").value.trim()||"", approved:$("#arOk").checked
-  };
-  DB.reviews.unshift(savedReview);
-  saveDB(); supaSyncRecord("tara_reviews",savedReview,"نظر خانواده"); renderReviews(); admRenderReviews(); toast(ADM.saved,"ok");
+  var txt=$("#arT").value.trim(),name=$("#arN").value.trim();
+  if(!txt||!name){admStatus(ADM.f_err_generic||"❌",false);return;}
+  if(!SUPA.token){admStatus("برای ثبت نظر ابتدا وارد حساب مدیر شوید.",false);return;}
+  var relFa=$("#arR").value.trim(),relEn=$("#arRe").value.trim(),area=$("#arA").value.trim();
+  var savedReview={id:"rev"+Date.now(),text:{fa:txt,en:txt},name:name,
+    relation:{fa:relFa||"",en:relEn||relFa||""},area:{fa:area,en:area},
+    date:$("#arDt").value.trim()||"",approved:$("#arOk").checked};
+  supaSyncRecord("tara_reviews",savedReview,"نظر خانواده",function(ok,msg){
+    if(!ok){admStatus("نظر در Supabase ذخیره نشد: "+msg,false);return;}
+    DB.reviews.unshift(savedReview);saveDB();renderReviews();admRenderReviews();toast("نظر در Supabase ذخیره شد","ok");
+  });
 }
 function admToggleReview(i){
-  if(!DB.reviews[i]) return;
-  DB.reviews[i].approved = !DB.reviews[i].approved;
-  saveDB(); supaSyncRecord("tara_reviews",DB.reviews[i],"نظر خانواده"); renderReviews(); admRenderReviews(); toast(ADM.saved,"ok");
+  if(!DB.reviews[i]||!SUPA.token)return;
+  var updated=_clone(DB.reviews[i]);updated.approved=!updated.approved;
+  supaSyncRecord("tara_reviews",updated,"نظر خانواده",function(ok,msg){
+    if(!ok){admStatus("تغییر وضعیت نظر ذخیره نشد: "+msg,false);return;}
+    DB.reviews[i]=updated;saveDB();renderReviews();admRenderReviews();toast(ADM.saved,"ok");
+  });
 }
 function admDelReview(i){
-  if(!confirm(T("spec_del_confirm"))) return;
-  var deletedReview=DB.reviews[i];
-  DB.reviews.splice(i,1);
-  saveDB(); supaDeleteRecord("tara_reviews",deletedReview&&deletedReview.id,"نظر خانواده"); renderReviews(); admRenderReviews(); toast(ADM.rev_del,"ok");
+  if(!confirm(T("spec_del_confirm")))return;
+  var deleted=DB.reviews[i];if(!deleted)return;
+  supaDeleteRecord("tara_reviews",deleted.id,"نظر خانواده",function(ok,msg){
+    if(!ok){admStatus(msg,false);return;}
+    DB.reviews.splice(i,1);saveDB();renderReviews();admRenderReviews();toast(ADM.rev_del,"ok");
+  });
 }
 /* ---- clinic tab ---- */
 function admRenderClinic(){
