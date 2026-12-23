@@ -1294,11 +1294,24 @@ body.started #bottomNav{display:flex}
       <button class="mn-item" onclick="menuGo('services')"><span class="ic">🩺</span><span data-i18n="nav_services">خدمات کلینیک</span></button>
       <button class="mn-item" onclick="menuGo('guide')"><span class="ic">✨</span><span data-i18n="nav_guide">راهنمای هوشمند</span></button>
       <button class="mn-item" onclick="menuGo('specs')"><span class="ic">👩‍⚕️</span><span data-i18n="specs_title">متخصصان تارا</span></button>
-      <div class="mn-grp" data-i18n="mn_know">آشنایی با تارا</div>
-      <button class="mn-item" onclick="menuGo('about')"><span class="ic">💚</span><span data-i18n="about_pg_title">درباره کلینیک</span></button>
-      <button class="mn-item" onclick="menuGo('family')"><span class="ic">📚</span><span data-i18n="family_title">مقالات و راهنمای خانواده‌ها</span></button>
-      <button class="mn-item" onclick="menuGo('media')"><span class="ic">🎬</span><span data-i18n="media_title">رسانه و آموزش تارا</span></button>
-      <button class="mn-item" onclick="menuGo('reviews')"><span class="ic">⭐</span><span data-i18n="rev_title">تجربه خانواده‌ها</span></button>
+      <div class="mn-group">
+        <button class="mn-group-toggle" type="button" aria-expanded="false" onclick="toggleMenuGroup(this)">
+          <span class="mn-group-icon">💚</span><span data-i18n="mn_intro">معرفی و شناخت تارا</span><span class="mn-group-chevron">⌄</span>
+        </button>
+        <div class="mn-subitems">
+          <button class="mn-item" onclick="menuGo('about')"><span class="ic">🏥</span><span data-i18n="about_pg_title">درباره کلینیک</span></button>
+          <button class="mn-item" onclick="menuGo('reviews')"><span class="ic">⭐</span><span data-i18n="rev_title">تجربه خانواده‌های تارا</span></button>
+        </div>
+      </div>
+      <div class="mn-group">
+        <button class="mn-group-toggle" type="button" aria-expanded="false" onclick="toggleMenuGroup(this)">
+          <span class="mn-group-icon">📚</span><span data-i18n="mn_library">کتابخانه تارا</span><span class="mn-group-chevron">⌄</span>
+        </button>
+        <div class="mn-subitems">
+          <button class="mn-item" onclick="menuGo('family')"><span class="ic">📖</span><span data-i18n="family_title">مقالات و راهنمای خانواده‌ها</span></button>
+          <button class="mn-item" onclick="menuGo('media')"><span class="ic">🎬</span><span data-i18n="media_title">رسانه و آموزش تارا</span></button>
+        </div>
+      </div>
       <div class="mn-grp" data-i18n="mn_contact">ارتباط</div>
       <a class="mn-item" id="mnTel" href="tel:02144627138"><span class="ic">📞</span><span data-i18n="spec_call">تماس با کلینیک</span></a>
       <a class="mn-item" id="mnWa" href="https://wa.me/989350575786" target="_blank" rel="noopener"><span class="ic">💬</span><span data-i18n="wa_lbl">واتساپ کلینیک</span></a>
@@ -2631,8 +2644,8 @@ function artById(id){ for(var i=0;i<(DB.articles||[]).length;i++) if(DB.articles
 function artCatLbl(cid){ return T("ac_"+cid) || cid; }
 Object.assign(I18N.fa, { ac_assess:"فرایند ارزیابی و درمان", ac_speech:"گفتار و زبان", ac_sensory:"پردازش حسی", ac_ot:"کاردرمانی", ac_play:"رشد و بازی کودک", ac_parents:"راهنمای والدین" });
 Object.assign(I18N.en, { ac_assess:"Assessment & therapy process", ac_speech:"Speech & language", ac_sensory:"Sensory processing", ac_ot:"Occupational therapy", ac_play:"Child growth & play", ac_parents:"Parent guide" });
-Object.assign(I18N.fa, { family_more:"همه مقاله‌ها ❮", mn_main:"دسترسی اصلی", mn_know:"آشنایی با تارا", mn_contact:"ارتباط", mn_addr:"نشانی و مسیر مراجعه" });
-Object.assign(I18N.en, { family_more:"All articles ❮", mn_main:"Main access", mn_know:"About Tara", mn_contact:"Contact", mn_addr:"Address & visit path" });
+Object.assign(I18N.fa, { family_more:"همه مقاله‌ها ❮", mn_main:"دسترسی اصلی", mn_know:"آشنایی با تارا", mn_intro:"معرفی و شناخت تارا", mn_library:"کتابخانه تارا", mn_contact:"ارتباط", mn_addr:"نشانی و مسیر مراجعه" });
+Object.assign(I18N.en, { family_more:"All articles ❮", mn_main:"Main access", mn_know:"About Tara", mn_intro:"Discover Tara", mn_library:"Tara Library", mn_contact:"Contact", mn_addr:"Address & visit path" });
 
 /* ---------- v28 i18n — متن رسمی معرفی کلینیک (تأییدشده) + واتساپ + نظرات ---------- */
 Object.assign(I18N.fa, {
@@ -4875,6 +4888,13 @@ function taraHandlePasswordRecovery(){
 taraHandlePasswordRecovery();
 
 window.addEventListener("scroll",function(){var b=document.getElementById("backToTop");if(b)b.classList.toggle("visible",window.scrollY>1000);},{passive:true});
+function toggleMenuGroup(button){
+  const panel=button.nextElementSibling;
+  const willOpen=!panel.classList.contains('open');
+  panel.classList.toggle('open',willOpen);
+  button.setAttribute('aria-expanded',willOpen?'true':'false');
+  button.classList.toggle('is-open',willOpen);
+}
 </script>
 </body>
 </html>
