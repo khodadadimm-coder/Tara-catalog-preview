@@ -4156,6 +4156,24 @@ function openSplash(){
   markSplashLang(ST.lang);
 }
 
+
+/* Upload image assets to the existing public image-only bucket. */
+function supaUploadImage(file,folder,cb){
+  if(!SUPA.ok||!SUPA.token){cb(false,'برای بارگذاری تصویر باید وارد حساب مدیر Supabase شوید.');return;}
+  if(!file||!/^image\/(jpeg|png|webp)$/.test(file.type)){cb(false,'فقط تصویر JPG، PNG یا WebP مجاز است.');return;}
+  if(file.size>5*1024*1024){cb(false,'حجم تصویر بیشتر از سقف ۵ مگابایت است.');return;}
+  var safe=(file.name||'image').replace(/[^a-zA-Z0-9._-]+/g,'-').slice(-80);
+  var path=folder+'/'+Date.now()+'-'+safe;
+  fetch(SUPA.url+'/storage/v1/object/clinic-media/'+path,{
+    method:'POST',
+    headers:Object.assign({},supaHeaders(),{'Content-Type':file.type,'x-upsert':'false'}),
+    body:file
+  }).then(function(r){
+    if(!r.ok)return r.json().catch(function(){return {};}).then(function(e){throw new Error(e.message||e.error||('HTTP '+r.status));});
+    cb(true,{path:path,url:supaStoragePublicUrl(path)});
+  }).catch(function(e){cb(false,String(e.message||e));});
+}
+
 /* ---------- file → compressed dataURL ---------- */
 function fileToDataUrl(file, maxW, cb){
   if(!file || !/^image\//.test(file.type)){ cb(null); return; }
@@ -4487,6 +4505,86 @@ function admSaveSpec(){
     });
   } else apply(f.img||"");
 }
+
+/* ---- services tab: managed from tara_services; deletion is soft-disable ---- */
+function admRenderServices(){
+  var html='<div class="adm-status" id="admStatusBox"></div><div class="adm-note">خدمات از جدول tara_services خوانده می‌شوند. تغییرات فقط پس از تأیید Supabase ثبت می‌شوند؛ حذف خدمت به‌صورت غیرفعال‌سازی است تا سوابق و تصاویر باقی بمانند.</div>';
+  html+=(SERVICES||[]).map(function(s,i){
+    return '<div class="adm-item"><div class="th">🧩</div><div class="t">'+esc((s.fa&&s.fa.t)||s.id)+'<small>'+esc(s.cat||'')+' • '+(s.imgs||[]).length+' تصویر • فعال</small></div><div class="acts"><button class="adm-icon-btn" onclick="admEditService(\''+esc(s.id)+'\')">✏️</button><button class="adm-icon-btn del" onclick="admDeleteService(\''+esc(s.id)+'\')">⏸</button></div></div>';
+  }).join('');
+  if(ST.admForm&&ST.admForm.type==='service') html+=admServiceForm(ST.admForm.id);
+  else html+='<button class="btn btn-primary btn-block" onclick="admNewService()">➕ افزودن خدمت جدید</button>';
+  $('#admBody').innerHTML=html;
+}
+function admNewService(){ST.admForm={type:'service',id:null};admRenderServices();}
+function admEditService(id){if(!svcById(id))return;ST.admForm={type:'service',id:id};admRenderServices();}
+function admServiceForm(id){
+  var s=id?svcById(id):null,fa=s&&s.fa?s.fa:{},en=s&&s.en?s.en:{};
+  var cats=CATS.map(function(c){return '<option value="'+esc(c.id)+'"'+((s?s.cat:'ot')===c.id?' selected':'')+'>'+esc(L(CATNAMES[c.id]))+'</option>';}).join('');
+  return '<div class="adm-card"><h4>'+(s?'ویرایش خدمت':'افزودن خدمت')+'</h4>'+
+    '<div class="adm-row">'+admField('عنوان فارسی','svT',fa.t||'')+admField('عنوان انگلیسی','svTe',en.t||'')+'</div>'+
+    '<div class="adm-row">'+admField('توضیح کوتاه فارسی','svD',fa.d||'')+admField('توضیح کوتاه انگلیسی','svDe',en.d||'')+'</div>'+
+    '<div class="adm-row">'+admField('شرح کامل فارسی','svF',fa.full||'','textarea')+admField('شرح کامل انگلیسی','svFe',en.full||'','textarea')+'</div>'+
+    '<div class="f-group"><label>دسته‌بندی</label><select id="svCat">'+cats+'</select></div>'+
+    '<div class="adm-row">'+admField('گروه‌های سنی (با ویرگول)','svA',(s&&s.ages||['child']).join(','))+admField('کلید تصاویر فعلی (با ویرگول)','svImgs',(s&&s.imgs||[]).join(','))+'</div>'+
+    '<div class="adm-row">'+admField('کاربردها فارسی (هر خط یک مورد)','svApps',(fa.apps||[]).join('\n'),'textarea')+admField('Applications English (one per line)','svAppsE',(en.apps||[]).join('\n'),'textarea')+'</div>'+
+    '<div class="f-group"><label>افزودن تصاویر جدید (JPG / PNG / WebP، حداکثر ۵ مگابایت برای هر فایل)</label><input id="svFiles" type="file" accept="image/jpeg,image/png,image/webp" multiple></div>'+
+    '<div style="display:flex;gap:8px;align-items:center;margin:8px 0 14px"><label><input id="svActive" type="checkbox" '+(!s||s.is_active!==false?'checked':'')+' style="width:auto"> فعال</label></div>'+
+    '<div style="display:flex;gap:8px"><button class="btn btn-primary" onclick="admSaveService()">ذخیره در Supabase</button><button class="btn btn-outline" onclick="ST.admForm=null;admRenderServices()">انصراف</button></div></div>';
+}
+function taraUuid(){
+  if(window.crypto&&crypto.randomUUID)return crypto.randomUUID();
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,function(c){var r=Math.random()*16|0;return (c==='x'?r:(r&3|8)).toString(16);});
+}
+function admSaveService(){
+  if(!SUPA.token){admStatus('برای ویرایش خدمات ابتدا با حساب مدیر Supabase وارد شوید.',false);return;}
+  var f=ST.admForm;if(!f)return;
+  var title=$('#svT').value.trim();if(!title){admStatus('عنوان فارسی خدمت الزامی است.',false);return;}
+  var old=f.id?svcById(f.id):null;
+  var row={
+    id:f.id||('tara-svc-'+Date.now()),cat:$('#svCat').value,
+    ages:$('#svA').value.split(/[,،]/).map(function(x){return x.trim();}).filter(function(x){return ['baby','kid','child','teen','adult'].indexOf(x)>-1;}),
+    imgs:$('#svImgs').value.split(',').map(function(x){return x.trim();}).filter(Boolean),
+    fa:{t:title,d:$('#svD').value.trim(),full:$('#svF').value.trim(),apps:$('#svApps').value.split('\n').map(function(x){return x.trim();}).filter(Boolean)},
+    en:{t:$('#svTe').value.trim()||title,d:$('#svDe').value.trim(),full:$('#svFe').value.trim(),apps:$('#svAppsE').value.split('\n').map(function(x){return x.trim();}).filter(Boolean)},
+    is_active:$('#svActive').checked,sort_order:old&&old.sort_order!=null?old.sort_order:(SERVICES.length+1),updated_at:new Date().toISOString()
+  };
+  if(!row.ages.length){admStatus('حداقل یک گروه سنی معتبر انتخاب کنید.',false);return;}
+  var files=Array.prototype.slice.call($('#svFiles').files||[]);
+  function saveRow(){
+    supaSyncRecord('tara_services',row,'خدمت',function(ok,msg){
+      if(!ok){admStatus(msg||'ذخیره خدمت ناموفق بود.',false);return;}
+      if(old){var ix=SERVICES.indexOf(old);if(ix>-1){if(row.is_active)SERVICES[ix]=row;else SERVICES.splice(ix,1);}}
+      else if(row.is_active)SERVICES.push(row);
+      ST.admForm=null;saveDB();renderAll();admRenderServices();admStatus('خدمت با موفقیت در Supabase ذخیره شد.',true);
+    });
+  }
+  if(!files.length){saveRow();return;}
+  var index=0,uploaded=0;
+  function nextUpload(){
+    if(index>=files.length){saveRow();return;}
+    var file=files[index++];
+    supaUploadImage(file,'services/'+row.id,function(ok,res){
+      if(!ok){admStatus('بارگذاری تصویر متوقف شد. تصاویر بارگذاری‌شده قبلی حفظ شده‌اند. '+res,false);return;}
+      var meta={id:taraUuid(),service_id:row.id,storage_path:res.path,alt_text:title,caption:'',sort_order:(old&&old.imgs?old.imgs.length:0)+uploaded+1,is_active:true};
+      supaSyncRecord('tara_service_images',meta,'تصویر خدمت',function(saved,msg){
+        if(!saved){admStatus('فایل در Storage بارگذاری شد اما ثبت مشخصات آن ناموفق بود: '+msg,false);return;}
+        uploaded++;nextUpload();
+      });
+    });
+  }
+  nextUpload();
+}
+function admDeleteService(id){
+  var s=svcById(id);if(!s||!confirm('این خدمت از کاتالوگ غیرفعال شود؟ اطلاعات و تصاویر آن حذف نخواهند شد.'))return;
+  if(!SUPA.token){admStatus('برای تغییر خدمات ابتدا وارد حساب مدیر شوید.',false);return;}
+  var row={id:s.id,cat:s.cat,ages:s.ages||[],imgs:s.imgs||[],fa:s.fa||{},en:s.en||{},is_active:false,sort_order:s.sort_order||0,updated_at:new Date().toISOString()};
+  supaSyncRecord('tara_services',row,'خدمت',function(ok,msg){
+    if(!ok){admStatus(msg||'غیرفعال‌سازی ناموفق بود.',false);return;}
+    SERVICES=SERVICES.filter(function(x){return x.id!==id;});saveDB();renderAll();admRenderServices();admStatus('خدمت غیرفعال شد؛ رکورد و تصاویر برای بازیابی حفظ شدند.',true);
+  });
+}
+
 /* ---- articles tab ---- */
 
 function admRenderMedia(){
