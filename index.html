@@ -3764,7 +3764,7 @@ function mediaTypeCover(type){
 function mediaFiltered(){return (DB.media||[]).filter(function(m){return m.status==="published"&&ST.mediaType!=="choose"&&m.media_type===ST.mediaType;}).sort(function(a,b){return (a.sort_order||0)-(b.sort_order||0);});}
 function setMediaType(type){ST.mediaType=type;renderMediaPage();}
 function setMediaCat(cat){ST.mediaCat=cat;renderMediaPage();}
-function openMediaCategory(type){ST.mediaType=type;ST.page="media";go("media");}
+function openMediaCategory(type){go("media");ST.mediaType=type;renderMediaPage();}
 function renderMediaPage(){
   var cats=["animation","podcast","video","infographic"];
   $("#mediaTypeBar").innerHTML="";
