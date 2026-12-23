@@ -1344,6 +1344,7 @@ body.started #bottomNav{display:flex}
     <div id="adminPanelView" style="display:none;flex:1;min-height:0;flex-direction:column">
       <div class="adm-tabs" id="admTabs">
         <button class="adm-tab active" data-tab="banners" onclick="admTab('banners')">بنرها</button>
+        <button class="adm-tab" data-tab="services" onclick="admTab('services')">خدمات</button>
         <button class="adm-tab" data-tab="specs" onclick="admTab('specs')">متخصصان</button>
         <button class="adm-tab" data-tab="articles" onclick="admTab('articles')">مقاله‌ها</button>
         <button class="adm-tab" data-tab="media" onclick="admTab('media')">رسانه‌ها</button>
@@ -2165,6 +2166,8 @@ var SUPA_TABLES = [
   { id:"tara_articles",       key:"articles", label:"مقالات",             probe:"select=id&limit=1",        sel:"select=*" },
   { id:"tara_media",          key:"media",    label:"رسانه‌ها",            probe:"select=id&limit=1",        sel:"select=*" },
   { id:"tara_reviews",        key:"reviews",  label:"نظرات خانواده‌ها",    probe:"select=id&limit=1",        sel:"select=*" },
+  { id:"tara_services",       key:"services", label:"خدمات کلینیک",         probe:"select=id&limit=1",        sel:"select=*" },
+  { id:"tara_service_images", key:"serviceImages", label:"تصاویر خدمات",     probe:"select=id&limit=1",        sel:"select=*" },
   { id:"tara_requests",       key:"reqs",     label:"درخواست‌های ثبت‌شده",  probe:"select=code&limit=0",      sel:"select=code,name,phone,service,shift,note,ts", noData:true }
 ];
 function supaTest(cb){
@@ -2289,6 +2292,19 @@ function supaPull(cb){
       DB.meta.articlesInitialized = true;
     }
     if(Array.isArray(data.media)) DB.media = data.media;
+    if(Array.isArray(data.services) && data.services.length){
+      var svcImages = Array.isArray(data.serviceImages) ? data.serviceImages : [];
+      SERVICES = data.services.filter(function(s){ return s && s.is_active!==false; }).map(function(s){
+        var copy = _clone(s);
+        var related = svcImages.filter(function(im){ return im.service_id===s.id && im.is_active!==false; }).sort(function(a,b){ return (a.sort_order||0)-(b.sort_order||0); });
+        if(related.length) copy.imgs = related.map(function(im){ return supaStoragePublicUrl(im.storage_path); });
+        if(!Array.isArray(copy.ages)) copy.ages=[];
+        if(!copy.fa) copy.fa={}; if(!copy.en) copy.en={};
+        if(!Array.isArray(copy.fa.apps)) copy.fa.apps=[]; if(!Array.isArray(copy.en.apps)) copy.en.apps=[];
+        return copy;
+      });
+      DB.serviceImages = svcImages;
+    }
     if(Array.isArray(data.reviews)) DB.reviews = data.reviews;
     if(Array.isArray(data.reqs)) DB.reqs = data.reqs;
     if(Array.isArray(data.content) && data.content.length){
@@ -2315,7 +2331,7 @@ function supaPull(cb){
     if(statuses.reqs === "skip"){
       warns.push("<b>درخواست‌های ثبت‌شده:</b> بدون ورود مدیر خوانده نشد (داده خصوصی — عمداً SELECT عمومی ارسال نمی‌شود)");
     }
-    var coreOk = statuses.banners===200 && statuses.specs===200 && statuses.content===200;
+    var coreOk = statuses.banners===200 && statuses.specs===200 && statuses.content===200 && statuses.services===200 && statuses.serviceImages===200;
     cb(coreOk, warns.length ? warns.join("<br>") : "");
   }
 }
@@ -2883,6 +2899,12 @@ function imgFromVal(val, cls, icon){
   return '<div class="'+(cls||"")+' ph"><span class="e">'+(icon||"🖼️")+'</span><span style="font-size:.7rem">'+esc(T("ph_image"))+'</span></div>';
 }
 function svcById(id){ for(var i=0;i<SERVICES.length;i++) if(SERVICES[i].id===id) return SERVICES[i]; return null; }
+function supaStoragePublicUrl(path){
+  if(!path) return "";
+  if(/^https?:\/\//i.test(path)) return path;
+  return (SUPA.url||"").replace(/\/+$/,"")+"/storage/v1/object/public/clinic-media/"+String(path).split("/").map(encodeURIComponent).join("/");
+}
+function svcImageSrc(key){ return IMG[key] || (/^https?:\/\//i.test(String(key||"")) ? key : ""); }
 function catById(id){ for(var i=0;i<CATS.length;i++) if(CATS[i].id===id) return CATS[i]; return null; }
 function isFav(id){ return ST.favs.indexOf(id)>-1; }
 function toggleFav(id){
@@ -2987,7 +3009,8 @@ function openCatFromAbout(cid){
 function svcRowHTML(s, small){
   var c = catById(s.cat), d = I18N[ST.lang];
   var ageLbl = s.ages.map(function(a){ return d.ages_short[a]; }).join(" • ");
-  var thumb = IMG[s.imgs[0]] ? '<img class="svc-thumb" src="'+IMG[s.imgs[0]]+'" alt="" loading="lazy">'
+  var svcThumb = svcImageSrc((s.imgs||[])[0]);
+  var thumb = svcThumb ? '<img class="svc-thumb" src="'+esc(svcThumb)+'" alt="" loading="lazy">'
     : '<div class="svc-thumb ph">'+c.icon+'</div>';
   return '<div class="svc-row" onclick="openService(\''+s.id+'\')" role="button" tabindex="0">'+
     thumb+
@@ -3061,7 +3084,7 @@ function pdConsult(id){
 function renderServicePage(s){
   var c = catById(s.cat), d = I18N[ST.lang], lang = s[ST.lang]||s.fa;
   var slides = s.imgs.map(function(k,i){
-    var src = IMG[k];
+    var src = svcImageSrc(k);
     if(src) return '<div class="gal-slide"><img src="'+src+'" alt="'+esc(L(s))+' '+(i+1)+'"></div>';
     return '<div class="gal-slide"><div class="ph"><span class="e">🖼️</span><span>'+esc(T("ph_image"))+'</span></div></div>';
   });
@@ -3094,7 +3117,7 @@ function renderServicePage(s){
   track.addEventListener("scroll", pdOnScroll, {passive:true});
   track.addEventListener("click", function(e){
     if(e.target.tagName==="IMG"){
-      var list = s.imgs.filter(function(k){ return IMG[k]; }).map(function(k){ return {src:IMG[k], cap:L(s)}; });
+      var list = (s.imgs||[]).map(function(k){ return svcImageSrc(k); }).filter(Boolean).map(function(src){ return {src:src, cap:L(s)}; });
       var idx = 0, k = e.target.getAttribute("src");
       for(var i=0;i<list.length;i++){ if(list[i].src===k){ idx=i; break; } }
       if(list.length) lbOpen(list, idx);
@@ -4250,6 +4273,7 @@ function admTab(t){
   $$("#admTabs .adm-tab").forEach(function(b){ b.classList.toggle("active", b.getAttribute("data-tab")===t); });
   if(t==="banners") admRenderBanners();
   else if(t==="specs") admRenderSpecs();
+  else if(t==="services") admRenderServices();
   else if(t==="articles") admRenderArticles();
   else if(t==="media") admRenderMedia();
   else if(t==="reviews") admRenderReviews();
