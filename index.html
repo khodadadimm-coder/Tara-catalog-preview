@@ -990,7 +990,7 @@ body.started #bottomNav{display:flex}
 @media(min-width:1050px){.media-grid-posters{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}}
 @media(max-width:650px){.home-media-type-icons{gap:9px}.home-media-icon{width:44px;height:44px}.media-grid-posters .media-card .body{padding:8px}.media-detail-portrait .visual{padding:8px}.media-detail-portrait .visual video,.media-detail-portrait .visual iframe{height:min(72svh,680px)!important;max-height:72svh!important}.media-detail-portrait .visual .media-embed-wrap iframe{height:min(72svh,680px)!important;max-height:72svh!important}.media-play-overlay{width:48px;height:48px;font-size:21px}}
 </style>
-<link rel="stylesheet" href="./tara-responsive-layout.css?v=20261223-6">
+<link rel="stylesheet" href="./tara-responsive-layout.css?v=20261223-7">
 </head>
 <body>
 
@@ -3931,7 +3931,7 @@ function renderBanners(){
   wrap.innerHTML = list.map(function(b){
     var src = resolveImg(b.img);
     return '<div class="banner-slide" data-target="'+esc(b.target||"services")+'" role="button" tabindex="0">'+
-      (src ? '<img src="'+src+'" alt="" loading="lazy">' : '<div class="ph">🖼️</div>')+
+      (src ? '<img class="banner-bg" src="'+src+'" alt="" aria-hidden="true" loading="lazy"><img class="banner-main" src="'+src+'" alt="" loading="lazy">' : '<div class="ph">🖼️</div>')+
       '<div class="banner-txt"><h3>'+esc(bTxt(b,"t"))+'</h3>'+
       '<p>'+esc(bTxt(b,"s"))+'</p>'+
       '<span class="banner-cta">'+esc(bTxt(b,"cta"))+' ❯</span></div>'+
