@@ -2294,7 +2294,7 @@ function supaPull(cb){
     if(Array.isArray(data.media)) DB.media = data.media;
     if(Array.isArray(data.services) && data.services.length){
       var svcImages = Array.isArray(data.serviceImages) ? data.serviceImages : [];
-      SERVICES = data.services.filter(function(s){ return s && s.is_active!==false; }).map(function(s){
+      DB.allServices = data.services.map(function(s){
         var copy = _clone(s);
         var related = svcImages.filter(function(im){ return im.service_id===s.id && im.is_active!==false; }).sort(function(a,b){ return (a.sort_order||0)-(b.sort_order||0); });
         if(related.length) copy.imgs = related.map(function(im){ return supaStoragePublicUrl(im.storage_path); });
@@ -2303,6 +2303,7 @@ function supaPull(cb){
         if(!Array.isArray(copy.fa.apps)) copy.fa.apps=[]; if(!Array.isArray(copy.en.apps)) copy.en.apps=[];
         return copy;
       });
+      SERVICES = DB.allServices.filter(function(s){return s.is_active!==false;});
       DB.serviceImages = svcImages;
     }
     if(Array.isArray(data.reviews)) DB.reviews = data.reviews;
@@ -4510,7 +4511,8 @@ function admSaveSpec(){
 /* ---- services tab: managed from tara_services; deletion is soft-disable ---- */
 function admRenderServices(){
   var html='<div class="adm-status" id="admStatusBox"></div><div class="adm-note">خدمات از جدول tara_services خوانده می‌شوند. تغییرات فقط پس از تأیید Supabase ثبت می‌شوند؛ حذف خدمت به‌صورت غیرفعال‌سازی است تا سوابق و تصاویر باقی بمانند.</div>';
-  html+=(SERVICES||[]).map(function(s,i){
+  var adminServices=DB.allServices||SERVICES||[];
+  html+=adminServices.map(function(s,i){
     return '<div class="adm-item"><div class="th">🧩</div><div class="t">'+esc((s.fa&&s.fa.t)||s.id)+'<small>'+esc(s.cat||'')+' • '+(s.imgs||[]).length+' تصویر • فعال</small></div><div class="acts"><button class="adm-icon-btn" onclick="admEditService(\''+esc(s.id)+'\')">✏️</button><button class="adm-icon-btn del" onclick="admDeleteService(\''+esc(s.id)+'\')">⏸</button></div></div>';
   }).join('');
   if(ST.admForm&&ST.admForm.type==='service') html+=admServiceForm(ST.admForm.id);
@@ -4518,9 +4520,10 @@ function admRenderServices(){
   $('#admBody').innerHTML=html;
 }
 function admNewService(){ST.admForm={type:'service',id:null};admRenderServices();}
-function admEditService(id){if(!svcById(id))return;ST.admForm={type:'service',id:id};admRenderServices();}
+function admEditService(id){var all=DB.allServices||SERVICES;if(!all.some(function(x){return x.id===id;}))return;ST.admForm={type:'service',id:id};admRenderServices();}
 function admServiceForm(id){
-  var s=id?svcById(id):null,fa=s&&s.fa?s.fa:{},en=s&&s.en?s.en:{};
+  var all=DB.allServices||SERVICES;
+  var s=id?all.find(function(x){return x.id===id;}):null,fa=s&&s.fa?s.fa:{},en=s&&s.en?s.en:{};
   var cats=CATS.map(function(c){return '<option value="'+esc(c.id)+'"'+((s?s.cat:'ot')===c.id?' selected':'')+'>'+esc(L(CATNAMES[c.id]))+'</option>';}).join('');
   return '<div class="adm-card"><h4>'+(s?'ویرایش خدمت':'افزودن خدمت')+'</h4>'+
     '<div class="adm-row">'+admField('عنوان فارسی','svT',fa.t||'')+admField('عنوان انگلیسی','svTe',en.t||'')+'</div>'+
@@ -4541,7 +4544,7 @@ function admSaveService(){
   if(!SUPA.token){admStatus('برای ویرایش خدمات ابتدا با حساب مدیر Supabase وارد شوید.',false);return;}
   var f=ST.admForm;if(!f)return;
   var title=$('#svT').value.trim();if(!title){admStatus('عنوان فارسی خدمت الزامی است.',false);return;}
-  var old=f.id?svcById(f.id):null;
+  var old=(DB.allServices||SERVICES).find(function(x){return x.id===f.id;})||null;
   var row={
     id:f.id||('tara-svc-'+Date.now()),cat:$('#svCat').value,
     ages:$('#svA').value.split(/[,،]/).map(function(x){return x.trim();}).filter(function(x){return ['baby','kid','child','teen','adult'].indexOf(x)>-1;}),
@@ -4555,8 +4558,10 @@ function admSaveService(){
   function saveRow(){
     supaSyncRecord('tara_services',row,'خدمت',function(ok,msg){
       if(!ok){admStatus(msg||'ذخیره خدمت ناموفق بود.',false);return;}
-      if(old){var ix=SERVICES.indexOf(old);if(ix>-1){if(row.is_active)SERVICES[ix]=row;else SERVICES.splice(ix,1);}}
-      else if(row.is_active)SERVICES.push(row);
+      DB.allServices=DB.allServices||SERVICES;
+      var allIx=DB.allServices.findIndex(function(x){return x.id===row.id;});
+      if(allIx>-1)DB.allServices[allIx]=row;else DB.allServices.push(row);
+      SERVICES=DB.allServices.filter(function(x){return x.is_active!==false;});
       ST.admForm=null;saveDB();renderAll();admRenderServices();admStatus('خدمت با موفقیت در Supabase ذخیره شد.',true);
     });
   }
@@ -4577,11 +4582,12 @@ function admSaveService(){
   nextUpload();
 }
 function admDeleteService(id){
-  var s=svcById(id);if(!s||!confirm('این خدمت از کاتالوگ غیرفعال شود؟ اطلاعات و تصاویر آن حذف نخواهند شد.'))return;
+  var s=(DB.allServices||SERVICES).find(function(x){return x.id===id;});if(!s||s.is_active===false||!confirm('این خدمت از کاتالوگ غیرفعال شود؟ اطلاعات و تصاویر آن حذف نخواهند شد.'))return;
   if(!SUPA.token){admStatus('برای تغییر خدمات ابتدا وارد حساب مدیر شوید.',false);return;}
   var row={id:s.id,cat:s.cat,ages:s.ages||[],imgs:s.imgs||[],fa:s.fa||{},en:s.en||{},is_active:false,sort_order:s.sort_order||0,updated_at:new Date().toISOString()};
   supaSyncRecord('tara_services',row,'خدمت',function(ok,msg){
     if(!ok){admStatus(msg||'غیرفعال‌سازی ناموفق بود.',false);return;}
+    if(DB.allServices){var ix=DB.allServices.findIndex(function(x){return x.id===id;});if(ix>-1)DB.allServices[ix].is_active=false;}
     SERVICES=SERVICES.filter(function(x){return x.id!==id;});saveDB();renderAll();admRenderServices();admStatus('خدمت غیرفعال شد؛ رکورد و تصاویر برای بازیابی حفظ شدند.',true);
   });
 }
@@ -4605,10 +4611,28 @@ function admMediaForm(id){
   return '<div class="adm-card"><h4>'+(m?"ویرایش رسانه":"افزودن رسانه جدید")+'</h4><div class="adm-row">'+admField("عنوان فارسی","amT",m&&m.fa?m.fa.t:"")+admField("عنوان انگلیسی","amTe",m&&m.en?m.en.t:"")+'</div><div class="adm-row">'+admField("توضیح کوتاه فارسی","amD",m&&m.fa?m.fa.d:"","textarea")+admField("توضیح کوتاه انگلیسی","amDe",m&&m.en?m.en.d:"","textarea")+'</div><div class="adm-row"><div class="f-group"><label>نوع رسانه</label><select id="amType">'+typeOpts+'</select></div></div><div class="adm-row"><div class="f-group"><label>وضعیت انتشار</label><select id="amStatus"><option value="draft"'+((m?m.status:"draft")==="draft"?" selected":"")+'>پیش‌نویس</option><option value="review"'+((m?m.status:"draft")==="review"?" selected":"")+'>در انتظار بررسی</option><option value="published"'+((m?m.status:"draft")==="published"?" selected":"")+'>منتشرشده</option></select></div>'+admField("مدت‌زمان (ثانیه؛ اختیاری)","amDuration",m&&m.duration_seconds!=null?m.duration_seconds:"")+'</div>'+admField("لینک رسانه (MP4 / MP3 / Aparat / YouTube / Vimeo)","amUrl",m?m.media_url:"")+'<div class="f-group"><label>کاور رسانه (تصویر یا لینک مستقیم)</label><div style="display:flex;gap:10px;align-items:center;margin-bottom:8px"><img id="amThumbPrev" src="'+esc(thumb)+'" alt="" style="width:112px;height:68px;object-fit:cover;border-radius:10px;background:var(--grad-soft);'+(thumb?"":"display:none")+'"><input type="file" id="amThumbFile" accept="image/*" style="font-size:.78rem"></div>'+admField("آدرس تصویر کاور","amThumbUrl",thumb.indexOf("data:")===0?"":thumb)+'</div><div style="display:flex;gap:8px"><button class="btn btn-primary" onclick="admSaveMedia()">ذخیره رسانه</button><button class="btn btn-outline" onclick="ST.admForm=null;admRenderMedia()">انصراف</button></div></div>';
 }
 function admSaveMedia(){
-  var f=ST.admForm;if(!f)return;var title=$("#amT").value.trim(),titleEn=$("#amTe").value.trim()||title,desc=$("#amD").value.trim(),descEn=$("#amDe").value.trim()||desc,url=$("#amUrl").value.trim(),type=$("#amType").value,cat="",status=$("#amStatus").value,durRaw=$("#amDuration").value.trim(),duration=durRaw===""?null:parseInt(durRaw,10);
-  if(!title){admStatus("عنوان فارسی را وارد کنید.",false);return;}if(durRaw!==""&&(!Number.isInteger(duration)||duration<0)){admStatus("مدت‌زمان باید عدد صحیح و غیرمنفی باشد.",false);return;}if(url&&!mediaSafeUrl(url)){admStatus("لینک رسانه باید با http یا https شروع شود.",false);return;}
-  var saveWithThumb=function(th){var m=f.id?(DB.media||[]).find(function(x){return x.id===f.id;}):null;if(!m){m={id:"media"+Date.now(),created_at:new Date().toISOString()};DB.media.unshift(m);}m.media_type=type;m.cat=cat;m.thumbnail=th||"";m.media_url=url;m.duration_seconds=duration;m.sort_order=m.sort_order||0;m.status=status;m.fa={t:title,d:desc};m.en={t:titleEn,d:descEn};m.updated_at=new Date().toISOString();saveDB();var canSync=SUPA.ok&&!!SUPA.token;supaSyncRecord("tara_media",m,"رسانه",function(ok,msg){if(ok)toast("رسانه در Supabase ذخیره شد","ok");else if(canSync)toast("رسانه محلی ذخیره شد؛ "+msg,"err");});ST.admForm=null;admRenderMedia();if(ST.page==="media")renderMediaPage();if(!canSync)toast("رسانه به‌صورت محلی ذخیره شد؛ برای ثبت آنلاین وارد پنل مدیریت شوید.","ok");};
-  var thumbUrl=$("#amThumbUrl").value.trim(),file=$("#amThumbFile").files[0];if(file){fileToDataUrl(file,1000,function(data){saveWithThumb(data||f.thumbnail||"");});}else if(thumbUrl){if(!mediaSafeUrl(thumbUrl)&&thumbUrl.indexOf("data:image/")!==0){admStatus("آدرس کاور معتبر نیست.",false);return;}saveWithThumb(thumbUrl);}else saveWithThumb(f.thumbnail||"");
+  var f=ST.admForm;if(!f)return;
+  var title=$("#amT").value.trim(),titleEn=$("#amTe").value.trim()||title,desc=$("#amD").value.trim(),descEn=$("#amDe").value.trim()||desc,url=$("#amUrl").value.trim(),type=$("#amType").value,cat="",status=$("#amStatus").value,durRaw=$("#amDuration").value.trim(),duration=durRaw===""?null:parseInt(durRaw,10);
+  if(!title){admStatus("عنوان فارسی را وارد کنید.",false);return;}
+  if(durRaw!==""&&(!Number.isInteger(duration)||duration<0)){admStatus("مدت‌زمان باید عدد صحیح و غیرمنفی باشد.",false);return;}
+  if(url&&!mediaSafeUrl(url)){admStatus("لینک رسانه باید با http یا https شروع شود.",false);return;}
+  var thumbUrl=$("#amThumbUrl").value.trim(),file=$("#amThumbFile").files[0];
+  function persist(th){
+    var old=f.id?(DB.media||[]).find(function(x){return x.id===f.id;}):null;
+    var m=old?_clone(old):{id:"media"+Date.now(),created_at:new Date().toISOString()};
+    m.media_type=type;m.cat=cat;m.thumbnail=th||"";m.media_url=url;m.duration_seconds=duration;m.sort_order=m.sort_order||0;m.status=status;m.fa={t:title,d:desc};m.en={t:titleEn,d:descEn};m.updated_at=new Date().toISOString();
+    if(!SUPA.token){admStatus("برای ثبت رسانه در سرور ابتدا وارد حساب مدیر شوید.",false);return;}
+    supaSyncRecord("tara_media",m,"رسانه",function(ok,msg){
+      if(!ok){admStatus("ذخیره آنلاین رسانه انجام نشد: "+msg,false);return;}
+      if(!Array.isArray(DB.media))DB.media=[];
+      var ix=DB.media.findIndex(function(x){return x.id===m.id;});
+      if(ix>-1)DB.media[ix]=m;else DB.media.unshift(m);
+      saveDB();ST.admForm=null;admRenderMedia();if(ST.page==="media")renderMediaPage();toast("رسانه در Supabase ذخیره شد","ok");
+    });
+  }
+  if(file){supaUploadImage(file,"motion-covers",function(ok,res){if(!ok){admStatus("بارگذاری کاور ناموفق بود: "+res,false);return;}persist(res.url);});}
+  else if(thumbUrl){if(!mediaSafeUrl(thumbUrl)&&thumbUrl.indexOf("data:image/")!==0){admStatus("آدرس کاور معتبر نیست.",false);return;}persist(thumbUrl);}
+  else persist(f.thumbnail||"");
 }
 function admRenderArticles(){
   var html = '<div class="adm-status" id="admStatusBox"></div>';
