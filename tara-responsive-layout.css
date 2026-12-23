@@ -992,3 +992,96 @@ body.started #bottomNav .nav-inner {
 @media (min-width: 600px) and (max-width: 1023px) {
   .banner-slide { height: 250px !important; }
 }
+
+
+/* ===== 2026-12-23: aspect-ratio aware hero composition ===== */
+/* Banner sources are 720x411 (1.75:1), while a full-width laptop slide is much wider.
+   Use a soft, blurred duplicate as the full-bleed backdrop and show the original,
+   sharp image at its native aspect ratio in the foreground. This avoids both
+   cover-cropping and contain letterboxing without distorting the source artwork. */
+.banner-slide {
+  isolation: isolate !important;
+  overflow: hidden !important;
+  background: #102c40 !important;
+}
+.banner-slide .banner-bg {
+  position: absolute !important;
+  inset: -5% !important;
+  z-index: 0 !important;
+  display: block !important;
+  width: 110% !important;
+  height: 110% !important;
+  max-width: none !important;
+  object-fit: cover !important;
+  object-position: center !important;
+  filter: blur(20px) brightness(.48) saturate(.88) !important;
+  transform: scale(1.04) !important;
+  transition: none !important;
+}
+.banner-slide::after {
+  z-index: 1 !important;
+  background: linear-gradient(90deg, rgba(5,20,34,.10) 0%, rgba(5,20,34,.16) 52%, rgba(5,20,34,.68) 100%) !important;
+}
+.banner-slide .banner-main {
+  position: absolute !important;
+  z-index: 2 !important;
+  top: 50% !important;
+  left: 43% !important;
+  right: auto !important;
+  bottom: auto !important;
+  display: block !important;
+  width: auto !important;
+  height: 100% !important;
+  max-width: 58% !important;
+  max-height: 100% !important;
+  object-fit: contain !important;
+  object-position: center !important;
+  transform: translate(-50%, -50%) !important;
+  transition: none !important;
+  filter: drop-shadow(0 8px 22px rgba(0,0,0,.24)) !important;
+}
+.banner-slide:hover .banner-main { transform: translate(-50%, -50%) !important; }
+.banner-slide .banner-txt {
+  z-index: 3 !important;
+  left: auto !important;
+  right: clamp(22px, 4vw, 64px) !important;
+  top: 50% !important;
+  bottom: auto !important;
+  width: min(30%, 390px) !important;
+  transform: translateY(-50%) !important;
+  text-align: right !important;
+}
+[dir="ltr"] .banner-slide .banner-txt {
+  right: auto !important;
+  left: clamp(22px, 4vw, 64px) !important;
+  text-align: left !important;
+}
+@media (max-width: 767px) {
+  .banner-slide .banner-bg {
+    filter: blur(16px) brightness(.42) saturate(.85) !important;
+  }
+  .banner-slide .banner-main {
+    left: 50% !important;
+    top: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    max-width: 100% !important;
+    object-fit: contain !important;
+    transform: translateX(-50%) !important;
+    filter: none !important;
+  }
+  .banner-slide:hover .banner-main { transform: translateX(-50%) !important; }
+  .banner-slide::after {
+    background: linear-gradient(180deg, rgba(5,20,34,.02) 0%, rgba(5,20,34,.10) 45%, rgba(5,20,34,.78) 100%) !important;
+  }
+  .banner-slide .banner-txt {
+    left: 16px !important;
+    right: 16px !important;
+    top: auto !important;
+    bottom: 22px !important;
+    width: auto !important;
+    transform: none !important;
+    text-align: right !important;
+  }
+  [dir="ltr"] .banner-slide .banner-txt { text-align: left !important; }
+}
