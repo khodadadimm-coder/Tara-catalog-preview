@@ -1971,8 +1971,11 @@ function supaNotifyRefresh(ok, info){
 }
 function supaLoad(){
   try{
-    SUPA.url = (sGet("tara_supa_url")||"").replace(/\/+$/,"");
-    SUPA.key = sGet("tara_supa_key")||"";
+    /* اتصال عمومی سایت: تنظیمات محلی هر مرورگر اولویت دارد؛
+       در دستگاه‌های بازدیدکننده که localStorage خالی است، فقط URL و publishable key عمومی پروژه استفاده می‌شود.
+       دسترسی محتوا همچنان فقط با GRANT و RLS جدول‌ها کنترل می‌شود؛ هیچ کلید secret در مرورگر قرار نمی‌گیرد. */
+    SUPA.url = (sGet("tara_supa_url")||"https://aylgpodseqygocqguxjs.supabase.co").replace(/\/+$/,"");
+    SUPA.key = sGet("tara_supa_key")||"sb_publishable_brmLuj_nHJWv2uGZdP_NCw_Pwsxjc24";
     SUPA.token = sGet("tara_supa_at")||"";
     SUPA.rtoken = sGet("tara_supa_rt")||"";
     SUPA.user = sGet("tara_supa_user")||"";
