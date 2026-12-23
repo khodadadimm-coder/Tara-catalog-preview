@@ -1085,3 +1085,38 @@ body.started #bottomNav .nav-inner {
   }
   [dir="ltr"] .banner-slide .banner-txt { text-align: left !important; }
 }
+
+
+/* ===== 2026-12-23: phone-only bottom navigation ===== */
+/* Phones only: keep the primary navigation fixed at the bottom.
+   Tablet (600px+) and desktop rules above remain unchanged. */
+@media (max-width: 599px) {
+  body.started #bottomNav {
+    position: fixed !important;
+    top: auto !important;
+    bottom: 0 !important;
+    inset-inline: 0 !important;
+    z-index: 60 !important;
+    width: 100% !important;
+    margin-top: 0 !important;
+    display: flex !important;
+    justify-content: center !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    background: rgba(247, 250, 252, .97) !important;
+    border-top: 1px solid var(--line) !important;
+    border-bottom: 0 !important;
+    box-shadow: 0 -4px 14px rgba(10, 60, 95, .10) !important;
+  }
+
+  body.started #bottomNav .nav-inner {
+    width: 100% !important;
+    max-width: 560px !important;
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  /* Reserve room for the fixed navigation so the final content remains reachable. */
+  body.started #app {
+    padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+}
