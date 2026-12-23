@@ -672,3 +672,23 @@ body.started #bottomNav .nav-inner {
     max-width: 100% !important;
   }
 }
+
+
+/* ===== Tara menu information architecture: two compact expandable groups ===== */
+.mn-group{margin:8px 0 5px}
+.mn-group-toggle{
+  display:flex;align-items:center;gap:10px;width:100%;padding:12px 12px;
+  border:1px solid var(--line);border-radius:13px;background:var(--card);
+  color:var(--ink-2);font:inherit;font-size:.88rem;font-weight:750;text-align:start;
+  cursor:pointer;transition:background .18s,border-color .18s;
+}
+.mn-group-toggle:hover,.mn-group-toggle.is-open{
+  background:var(--teal-soft);border-color:rgba(22,138,154,.28);color:var(--blue-deep);
+}
+.mn-group-icon{width:24px;text-align:center;font-size:1.05rem;flex:none}
+.mn-group-chevron{margin-inline-start:auto;font-size:1.15rem;transition:transform .18s}
+.mn-group-toggle.is-open .mn-group-chevron{transform:rotate(180deg)}
+.mn-subitems{display:none;padding:5px 5px 2px 12px}
+.mn-subitems.open{display:block}
+.mn-subitems .mn-item{padding:9px 10px;font-size:.84rem;margin-bottom:2px}
+.mn-subitems .mn-item .ic{font-size:1rem}
