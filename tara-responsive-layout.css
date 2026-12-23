@@ -827,3 +827,78 @@ body.started #bottomNav .nav-inner {
   white-space: normal !important;
   margin: 0 !important;
 }
+
+
+/* ===== 2026-12-23: stable banner + native Aparat player reset ===== */
+/* Banner: compact desktop height, original image proportions, no forced zoom/crop. */
+@media (min-width: 600px) {
+  .banner-slide {
+    height: 270px !important;
+    background: #e8f0f4 !important;
+  }
+  .banner-slide img {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: contain !important;
+    object-position: center center !important;
+    transform: none !important;
+    transition: none !important;
+  }
+  .banner-slide:hover img { transform: none !important; }
+}
+@media (min-width: 600px) and (max-width: 1023px) {
+  .banner-slide { height: 250px !important; }
+}
+/* Aparat's embed player is natively 16:9. Do not force its iframe to 9:16:
+   that only enlarges the black canvas and makes the actual portrait clip tiny.
+   Keep the real player ratio and give it a generous, centered responsive width. */
+.media-detail-portrait .visual {
+  display: flex !important;
+  justify-content: center !important;
+  align-items: center !important;
+  min-height: 0 !important;
+  padding: clamp(8px, 1.4vw, 16px) !important;
+  box-sizing: border-box !important;
+  background: #102b3c !important;
+}
+.media-detail-portrait .visual .media-embed-wrap {
+  display: flex !important;
+  flex-direction: column !important;
+  width: min(100%, 960px) !important;
+  max-width: 960px !important;
+  margin: 0 auto !important;
+  align-items: stretch !important;
+}
+.media-detail-portrait .visual .media-embed-wrap iframe {
+  display: block !important;
+  width: 100% !important;
+  height: auto !important;
+  aspect-ratio: 16 / 9 !important;
+  min-height: 0 !important;
+  max-height: 76svh !important;
+  border: 0 !important;
+}
+.media-detail-portrait .visual .media-embed-fallback {
+  display: inline-block;
+  align-self: center;
+  margin-top: 8px;
+}
+@media (max-width: 650px) {
+  .media-detail-portrait .visual {
+    padding: 6px !important;
+  }
+  .media-detail-portrait .visual .media-embed-wrap {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+  .media-detail-portrait .visual .media-embed-wrap iframe {
+    max-height: 68svh !important;
+  }
+}
+/* Keep the verified spacing between media type and family-guide category. */
+.media-detail .content .meta {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 8px 14px !important;
+  direction: rtl !important;
+}
