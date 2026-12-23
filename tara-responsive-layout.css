@@ -760,3 +760,70 @@ body.started #bottomNav .nav-inner {
     line-height: 2.2 !important;
   }
 }
+
+
+/* ===== 2026-12-23: correction pass after laptop review ===== */
+/* Keep the home carousel compact so the service strip remains visible on laptop screens. */
+@media (min-width: 600px) {
+  .banner-slide {
+    height: clamp(220px, 20vw, 280px) !important;
+  }
+  .banner-slide img {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+    object-position: center center !important;
+    transform: none !important;
+  }
+  .banner-slide:hover img { transform: none !important; }
+}
+@media (min-width: 1024px) {
+  .banner-slide { height: 270px !important; }
+}
+/* Aparat vertical motion: use a portrait player frame rather than a wide frame
+   with large black side bars. Limit its height to the available viewport. */
+.media-detail-portrait .visual .media-embed-wrap {
+  width: min(100%, 460px, calc(78svh * 9 / 16)) !important;
+  max-width: 460px !important;
+  align-items: stretch !important;
+  margin-inline: auto !important;
+}
+.media-detail-portrait .visual .media-embed-wrap iframe {
+  display: block;
+  width: 100% !important;
+  height: auto !important;
+  aspect-ratio: 9 / 16 !important;
+  max-height: 78svh !important;
+  margin: 0 auto !important;
+  border: 0;
+}
+.media-detail-portrait .visual {
+  justify-content: center !important;
+  align-items: center !important;
+}
+@media (max-width: 650px) {
+  .media-detail-portrait .visual .media-embed-wrap {
+    width: min(100%, calc(72svh * 9 / 16)) !important;
+    max-width: 100% !important;
+  }
+  .media-detail-portrait .visual .media-embed-wrap iframe {
+    max-height: 72svh !important;
+  }
+}
+/* Separate the media type and article category labels in the detail metadata. */
+.media-detail .content .meta {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 8px 14px !important;
+  direction: rtl !important;
+  line-height: 2 !important;
+}
+.media-detail .content .meta > span {
+  display: inline-flex !important;
+  align-items: center;
+  white-space: normal !important;
+  margin: 0 !important;
+}
