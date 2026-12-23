@@ -902,3 +902,66 @@ body.started #bottomNav .nav-inner {
   gap: 8px 14px !important;
   direction: rtl !important;
 }
+
+
+/* ===== 2026-12-23: final Aparat embed sizing (cache-busted) ===== */
+/* Important: the Aparat iframe itself is a landscape 16:9 player.
+   The clip inside it is portrait; forcing the iframe to 9:16 only creates a
+   tall black canvas and shrinks the actual video. Keep the player native. */
+.media-detail.media-detail-portrait {
+  overflow: hidden;
+}
+.media-detail.media-detail-portrait .visual {
+  display: flex !important;
+  width: 100% !important;
+  min-height: 0 !important;
+  padding: clamp(10px, 1.8vw, 22px) !important;
+  box-sizing: border-box !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background: linear-gradient(145deg, #0b2d45 0%, #164b69 100%) !important;
+}
+.media-detail.media-detail-portrait .visual > .media-embed-wrap {
+  display: flex !important;
+  flex: 0 1 1000px !important;
+  flex-direction: column !important;
+  width: 100% !important;
+  max-width: 1000px !important;
+  min-width: 0 !important;
+  margin: 0 auto !important;
+  align-items: stretch !important;
+}
+.media-detail.media-detail-portrait .visual > .media-embed-wrap > iframe {
+  display: block !important;
+  width: 100% !important;
+  height: auto !important;
+  aspect-ratio: 16 / 9 !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: #000 !important;
+}
+.media-detail.media-detail-portrait .visual > .media-embed-wrap > .media-embed-fallback {
+  display: block !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  margin: 0 !important;
+  border-radius: 0 0 10px 10px;
+}
+@media (max-width: 650px) {
+  .media-detail.media-detail-portrait .visual {
+    padding: 6px !important;
+  }
+  .media-detail.media-detail-portrait .visual > .media-embed-wrap {
+    flex-basis: 100% !important;
+    max-width: 100% !important;
+  }
+  .media-detail.media-detail-portrait .visual > .media-embed-wrap > iframe {
+    width: 100% !important;
+    height: auto !important;
+    aspect-ratio: 16 / 9 !important;
+    max-height: none !important;
+  }
+}
