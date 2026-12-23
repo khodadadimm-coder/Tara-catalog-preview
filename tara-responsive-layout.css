@@ -965,3 +965,30 @@ body.started #bottomNav .nav-inner {
     max-height: none !important;
   }
 }
+
+
+/* ===== 2026-12-23: fill compact homepage banner without stretching ===== */
+/* Keep the compact slide height, but fill the full banner area.
+   cover preserves image proportions; only a small edge crop may occur. */
+@media (min-width: 600px) {
+  .banner-slide {
+    height: clamp(250px, 22vw, 300px) !important;
+    overflow: hidden !important;
+    background: #dceaf0 !important;
+  }
+  .banner-slide img {
+    display: block !important;
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+    object-position: center center !important;
+    transform: none !important;
+  }
+  .banner-slide:hover img { transform: none !important; }
+}
+@media (min-width: 1024px) {
+  .banner-slide { height: 280px !important; }
+}
+@media (min-width: 600px) and (max-width: 1023px) {
+  .banner-slide { height: 250px !important; }
+}
