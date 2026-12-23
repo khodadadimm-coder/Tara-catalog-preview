@@ -2168,7 +2168,7 @@ var SUPA_TABLES = [
   { id:"tara_reviews",        key:"reviews",  label:"نظرات خانواده‌ها",    probe:"select=id&limit=1",        sel:"select=*" },
   { id:"tara_services",       key:"services", label:"خدمات کلینیک",         probe:"select=id&limit=1",        sel:"select=*" },
   { id:"tara_service_images", key:"serviceImages", label:"تصاویر خدمات",     probe:"select=id&limit=1",        sel:"select=*" },
-  { id:"tara_requests",       key:"reqs",     label:"درخواست‌های ثبت‌شده",  probe:"select=code&limit=0",      sel:"select=code,name,phone,service,shift,note,ts", noData:true }
+  { id:"tara_requests",       key:"reqs",     label:"درخواست‌های ثبت‌شده",  probe:"select=code&limit=0",      sel:"select=code,name,phone,service,service_id,shift,note,ts", noData:true }
 ];
 function supaTest(cb){
   if(!SUPA.ok){ cb(false, ADM.supa_none); return; }
@@ -2390,8 +2390,9 @@ function supaPush(cb){
     { label:"محتوای عمومی کلینیک", path:"/rest/v1/tara_clinic_content?on_conflict=key", body:JSON.stringify([content]) },
     { label:"مقالات",            path:"/rest/v1/tara_articles?on_conflict=id",       body:JSON.stringify((DB.articles||[]).map(artRow)) },
     { label:"رسانه‌ها",           path:"/rest/v1/tara_media?on_conflict=id",          body:JSON.stringify(DB.media||[]) },
-    { label:"نظرات خانواده‌ها",   path:"/rest/v1/tara_reviews?on_conflict=id",        body:JSON.stringify(DB.reviews||[]) },
-    { label:"درخواست‌های ثبت‌شده", path:"/rest/v1/tara_requests?on_conflict=code",     body:JSON.stringify(getReqs()), needsAuth:true }
+    { label:"نظرات خانواده‌ها",   path:"/rest/v1/tara_reviews?on_conflict=id",        body:JSON.stringify((DB.reviews||[]).map(function(r){ return {id:r.id,name:r.name,date:r.date||"",approved:!!r.approved,text:r.text||{},relation:r.relation||{},area:r.area||{}}; })) },
+    { label:"خدمات کلینیک",        path:"/rest/v1/tara_services?on_conflict=id",       body:JSON.stringify(SERVICES.map(function(s){ return {id:s.id,cat:s.cat,ages:s.ages||[],imgs:s.imgs||[],fa:s.fa||{},en:s.en||{},is_active:s.is_active!==false,sort_order:s.sort_order||0,updated_at:new Date().toISOString()}; })) },
+    { label:"درخواست‌های ثبت‌شده", path:"/rest/v1/tara_requests?on_conflict=code",     body:JSON.stringify(getReqs().map(function(r){return {code:r.code,name:r.name,phone:r.phone,service:r.service||"",service_id:r.service_id||r.serviceId||null,shift:r.shift||"any",note:r.note||"",ts:r.ts||Date.now()};})), needsAuth:true }
   ];
   var statuses = {};
   var errs = {};
@@ -3477,24 +3478,23 @@ function bindForm(){
     var shift = $("#shiftChips .chip.active");
     var req = {
       code: code, name: name, phone: phone,
-      service: svcTitle, serviceId: svc,
+      service: svcTitle, service_id: svc || null,
       shift: shift ? shift.getAttribute("data-shift") : "any",
       note: $("#fNote").value.trim(), ts: Date.now()
     };
-    var list = [];
-    try{ list = JSON.parse(sGet("tara_reqs")||"[]"); if(!Array.isArray(list)) list=[]; }catch(e){ list=[]; }
-    list.unshift(req); list = list.slice(0,30);
-    sSet("tara_reqs", JSON.stringify(list));
-    $("#apptForm").style.display = "none";
-    $("#formOk").classList.add("show");
-    $("#okCode").textContent = code;
-    renderReqList();
-    toast(T("ok_title"),"ok");
-    if(SUPA.ok){
-      fetch(SUPA.url + "/rest/v1/tara_requests", {method:"POST", headers:supaHeaders(), body:JSON.stringify([req])})
-        .then(function(r){ if(r.ok) toast("✅ Supabase","ok"); })
-        .catch(function(){});
-    }
+    if(!SUPA.ok){ toast("ثبت آنلاین درخواست در دسترس نیست؛ لطفاً بعداً دوباره تلاش کنید.","err"); return; }
+    fetch(SUPA.url + "/rest/v1/tara_requests", {
+      method:"POST",
+      headers:Object.assign({"Prefer":"return=minimal"},supaHeaders()),
+      body:JSON.stringify([{code:req.code,name:req.name,phone:req.phone,service:req.service,service_id:req.service_id,shift:req.shift,note:req.note,ts:req.ts}])
+    }).then(function(r){
+      if(!r.ok) return supaErrBody(r,function(err){ toast("ثبت درخواست انجام نشد: "+supaFormatErr(r.status,err),"err"); });
+      var list=[];
+      try{list=JSON.parse(sGet("tara_reqs")||"[]");if(!Array.isArray(list))list=[];}catch(e){list=[];}
+      list.unshift(req);list=list.slice(0,30);sSet("tara_reqs",JSON.stringify(list));
+      $("#apptForm").style.display="none";$("#formOk").classList.add("show");$("#okCode").textContent=code;
+      renderReqList();toast(T("ok_title"),"ok");
+    }).catch(function(e){toast("ارتباط با سرور برقرار نشد؛ درخواست ثبت نشد. "+String(e.message||e),"err");});
   });
 }
 function resetForm(){
@@ -3506,6 +3506,7 @@ function resetForm(){
   $("#fgPhone").classList.remove("err");
 }
 function getReqs(){
+  if(SUPA && SUPA.token && DB && Array.isArray(DB.reqs)) return DB.reqs;
   var list = [];
   try{ list = JSON.parse(sGet("tara_reqs")||"[]"); if(!Array.isArray(list)) list=[]; }catch(e){ list=[]; }
   return list;
@@ -4917,7 +4918,7 @@ function supaPushReqs(){
   if(!getReqs().length){ toast(ADM.no_reqs, "err"); return; }
   supaFetch(SUPA.url + "/rest/v1/tara_requests?on_conflict=code",
     {method:"POST", headers:Object.assign({"Prefer":"resolution=merge-duplicates,return=minimal"}, supaHeaders()),
-     body:JSON.stringify(getReqs())},
+     body:JSON.stringify(getReqs().map(function(r){return {code:r.code,name:r.name,phone:r.phone,service:r.service||"",service_id:r.service_id||r.serviceId||null,shift:r.shift||"any",note:r.note||"",ts:r.ts||Date.now()};}))},
     function(fp){
       fp.then(function(r){
         if(r.status===200 || r.status===201) toast(ADM.reqs_pushed, "ok");
