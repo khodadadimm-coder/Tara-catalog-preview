@@ -692,3 +692,71 @@ body.started #bottomNav .nav-inner {
 .mn-subitems.open{display:block}
 .mn-subitems .mn-item{padding:9px 10px;font-size:.84rem;margin-bottom:2px}
 .mn-subitems .mn-item .ic{font-size:1rem}
+
+
+/* ===== 2026-12-23: final visual and media accessibility refinements ===== */
+/* Hero: fill the available slide area with the source artwork instead of shrinking it
+   into a small centered image. The original image ratio is not distorted. */
+@media (min-width: 600px) {
+  .banner-slide {
+    height: clamp(340px, 36vw, 490px) !important;
+    background: #dceaf0 !important;
+  }
+  .banner-slide img {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+    object-position: center center !important;
+    transform: none !important;
+  }
+  .banner-slide:hover img { transform: none !important; }
+}
+@media (min-width: 1024px) {
+  .banner-slide { height: clamp(380px, 36vw, 500px) !important; }
+}
+/* Aparat: use almost the full content width on desktop, with a fluid width on phones.
+   Keep the embed's native landscape viewport; the portrait clip remains undistorted inside it. */
+.media-detail {
+  margin-inline: clamp(8px, 1.5vw, 20px) !important;
+}
+.media-detail-portrait .visual {
+  width: 100% !important;
+  box-sizing: border-box;
+  padding: clamp(8px, 1.5vw, 18px) !important;
+}
+.media-detail-portrait .visual .media-embed-wrap {
+  width: 100% !important;
+  max-width: 1120px !important;
+  margin-inline: auto !important;
+}
+.media-detail-portrait .visual .media-embed-wrap iframe {
+  width: 100% !important;
+  aspect-ratio: 16 / 9 !important;
+  height: auto !important;
+}
+/* Persian description: preserve natural word spacing and improve readability. */
+.media-detail .content {
+  direction: rtl;
+  text-align: right;
+  min-width: 0;
+}
+.media-detail .desc {
+  direction: rtl !important;
+  text-align: right !important;
+  text-align-last: right;
+  word-spacing: .12em !important;
+  letter-spacing: normal !important;
+  line-height: 2.25 !important;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+@media (max-width: 650px) {
+  .media-detail-portrait .visual .media-embed-wrap {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+  .media-detail .desc {
+    font-size: .88rem !important;
+    line-height: 2.2 !important;
+  }
+}
