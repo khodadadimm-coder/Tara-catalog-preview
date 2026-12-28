@@ -2380,6 +2380,7 @@ function supaDeleteRecord(table, id, label, cb){
 }
 function supaPush(cb){
   if(!SUPA.ok){ cb(false, ADM.supa_none); return; }
+  if(!SUPA.token){ cb(false, 'برای همگام‌سازی گروهی، ابتدا با حساب مدیر وارد شوید. هیچ داده‌ای ارسال نشد.'); return; }
   var h = supaHeaders();
   var content = supaClinicContentRow();
   function artRow(a){
@@ -4160,21 +4161,37 @@ function openSplash(){
 }
 
 
-/* Upload image assets to the existing public image-only bucket. */
+/* Upload image assets to the existing public image-only bucket.
+   A single 401 triggers the shared Auth refresh flow, then retries the same upload once. */
 function supaUploadImage(file,folder,cb){
   if(!SUPA.ok||!SUPA.token){cb(false,'برای بارگذاری تصویر باید وارد حساب مدیر Supabase شوید.');return;}
   if(!file||!/^image\/(jpeg|png|webp)$/.test(file.type)){cb(false,'فقط تصویر JPG، PNG یا WebP مجاز است.');return;}
   if(file.size>5*1024*1024){cb(false,'حجم تصویر بیشتر از سقف ۵ مگابایت است.');return;}
   var safe=(file.name||'image').replace(/[^a-zA-Z0-9._-]+/g,'-').slice(-80);
   var path=folder+'/'+Date.now()+'-'+safe;
-  fetch(SUPA.url+'/storage/v1/object/clinic-media/'+path,{
-    method:'POST',
-    headers:Object.assign({},supaHeaders(),{'Content-Type':file.type,'x-upsert':'false'}),
-    body:file
-  }).then(function(r){
-    if(!r.ok)return r.json().catch(function(){return {};}).then(function(e){throw new Error(e.message||e.error||('HTTP '+r.status));});
-    cb(true,{path:path,url:supaStoragePublicUrl(path)});
-  }).catch(function(e){cb(false,String(e.message||e));});
+  var url=SUPA.url+'/storage/v1/object/clinic-media/'+path;
+  var finished=false;
+  function finish(ok,result){if(finished)return;finished=true;cb(ok,result);}
+  function send(retried){
+    fetch(url,{
+      method:'POST',
+      headers:Object.assign({},supaHeaders(),{'Content-Type':file.type,'x-upsert':'false'}),
+      body:file
+    }).then(function(r){
+      if(r.status===401&&!retried){
+        supaRefresh(function(good,info){
+          if(good){send(true);return;}
+          finish(false,'نشست مدیر منقضی شده یا قابل تازه‌سازی نیست؛ دوباره وارد پنل شوید.');
+        });
+        return;
+      }
+      if(!r.ok)return r.json().catch(function(){return {};}).then(function(e){
+        throw new Error(e.message||e.error||('HTTP '+r.status));
+      });
+      finish(true,{path:path,url:supaStoragePublicUrl(path)});
+    }).catch(function(e){finish(false,String(e.message||e));});
+  }
+  send(false);
 }
 
 /* ---------- file → compressed dataURL ---------- */
@@ -4939,6 +4956,8 @@ function admSupaPull(){
 }
 function admSupaPush(){
   admSupaSave(false);
+  if(!SUPA.token){supaStatusMsg('برای همگام‌سازی گروهی ابتدا وارد حساب مدیر شوید. هیچ داده‌ای ارسال نشد.',false);return;}
+  if(!confirm('همگام‌سازی گروهی، اطلاعات محلی موجود را با رکوردهای هم‌شناسه در Supabase ادغام/به‌روزرسانی می‌کند. این کار حذف گروهی انجام نمی‌دهد، اما ممکن است محتوای رکوردهای هم‌شناسه را با نسخه محلی جایگزین کند. آیا ادامه می‌دهید؟'))return;
   supaStatusMsg("⏳ …", true);
   supaPush(function(ok, report){
     /* پیام موفقیت فقط وقتی همه‌ی جدول‌ها واقعاً موفق بودند */
