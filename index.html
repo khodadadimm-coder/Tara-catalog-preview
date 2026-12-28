@@ -1339,6 +1339,7 @@ body.started #bottomNav{display:flex}
         <input class="pin-input" id="adminPin" inputmode="numeric" maxlength="6" placeholder="••••">
         <div class="adm-status" id="pinStatus"></div>
         <button class="btn btn-primary btn-block" onclick="tryPin()">ورود به پنل</button>
+        <button type="button" class="btn btn-outline btn-block" style="margin-top:9px" onclick="taraRequestAdminRecovery()">فراموشی رمز ورود به پنل؟</button>
       </div>
     </div>
     <div id="adminPanelView" style="display:none;flex:1;min-height:0;flex-direction:column">
@@ -4280,6 +4281,20 @@ function admHash(str){
     return "fnv"+(h>>>0).toString(16);
   }());
 }
+/* ارسال لینک بازیابی به ایمیل مدیر؛ PIN فقط پس از تأیید موفق Supabase بازنشانی می‌شود. */
+function taraRequestAdminRecovery(){
+  var email=window.prompt("ایمیل حساب مدیر Supabase را وارد کنید:");
+  if(email===null)return; email=email.trim();
+  if(!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){var st=$("#pinStatus");st.textContent="لطفاً یک آدرس ایمیل معتبر وارد کنید.";st.className="adm-status show err";return;}
+  var base=(sGet("tara_supa_url")||SUPA.url||"").replace(/\/+$/,"");
+  var key=sGet("tara_supa_key")||SUPA.key||"";
+  if(!base||!key){var missing=$("#pinStatus");missing.textContent="تنظیمات اتصال Supabase در این مرورگر موجود نیست. از همان نسخه پیش‌نمایش و مرورگری که تنظیمات مدیر در آن ثبت شده استفاده کنید.";missing.className="adm-status show err";return;}
+  var st=$("#pinStatus");st.textContent="در حال ارسال لینک بازیابی به ایمیل مدیر…";st.className="adm-status show";
+  var redirectTo=window.location.origin+window.location.pathname+window.location.search;
+  fetch(base+"/auth/v1/recover?redirect_to="+encodeURIComponent(redirectTo),{method:"POST",headers:{"apikey":key,"Content-Type":"application/json"},body:JSON.stringify({email:email})})
+    .then(function(res){if(res.ok){st.textContent="اگر این ایمیل به حساب مدیر متصل باشد، لینک بازیابی ارسال می‌شود. صندوق ورودی و پوشه هرزنامه را بررسی کنید.";st.className="adm-status show ok";return;}return res.json().catch(function(){return {};}).then(function(j){st.textContent="ارسال لینک بازیابی ناموفق بود: "+String(j.msg||j.message||j.error_description||("HTTP "+res.status));st.className="adm-status show err";});})
+    .catch(function(){st.textContent="ارتباط با سرویس بازیابی برقرار نشد. اتصال اینترنت و تنظیمات Supabase را بررسی کنید.";st.className="adm-status show err";});
+}
 function tryPin(){
   var st = $("#pinStatus");
   var v = $("#adminPin").value.trim();
@@ -5070,8 +5085,10 @@ function taraHandlePasswordRecovery(){
       .then(function(r){return r.json().then(function(j){return {ok:r.ok,j:j};});})
       .then(function(res){
         if(!res.ok){throw new Error(res.j.msg||res.j.message||res.j.error_description||"ذخیره رمز انجام نشد.");}
+        /* قفل محلی فقط پس از موفقیت تغییر رمز در Supabase بازنشانی می‌شود. */
+        sSet("tara_adm_hash","");ST.admUnlocked=false;
         try{window.history.replaceState(null,document.title,window.location.pathname+window.location.search);}catch(e){}
-        wrap.innerHTML='<div style="width:min(100%,430px);background:#fff;border-radius:20px;padding:26px;text-align:center;color:#172033;font-family:inherit"><h3 style="margin:0 0 10px;color:#087f8c">رمز جدید ذخیره شد</h3><p style="font-size:14px;line-height:1.9">اکنون می‌توانید به پنل مدیریت برگردید و با ایمیل مدیر و رمز جدید وارد شوید.</p><button id="taraRecoveryDone" type="button" style="width:100%;padding:13px;border:0;border-radius:11px;background:#087f8c;color:white;font:inherit;font-weight:700">بازگشت به کاتالوگ</button></div>';
+        wrap.innerHTML='<div style="width:min(100%,430px);background:#fff;border-radius:20px;padding:26px;text-align:center;color:#172033;font-family:inherit"><h3 style="margin:0 0 10px;color:#087f8c">رمز جدید ذخیره شد</h3><p style="font-size:14px;line-height:1.9">قفل محلی این دستگاه نیز با تأیید لینک بازیابی بازنشانی شد. اکنون پنل مدیریت را باز کنید و PIN جدید ۴ تا ۶ رقمی تعیین کنید؛ سپس در بخش «داده‌ها و اتصال» با ایمیل و رمز جدید Supabase وارد شوید.</p><button id="taraRecoveryDone" type="button" style="width:100%;padding:13px;border:0;border-radius:11px;background:#087f8c;color:white;font:inherit;font-weight:700">بازگشت به کاتالوگ</button></div>';
         document.getElementById("taraRecoveryDone").addEventListener("click",function(){wrap.remove();});
       })
       .catch(function(e){btn.disabled=false;btn.textContent="ذخیره رمز جدید";msg.style.color="#b42318";msg.textContent="خطا: "+String(e.message||e);});
