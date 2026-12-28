@@ -5062,8 +5062,26 @@ function bindAdmin(){
 /* بازیابی رمز مدیر: لینک ایمیل Supabase با type=recovery به همین صفحه بازمی‌گردد. */
 function taraHandlePasswordRecovery(){
   var hp=new URLSearchParams((window.location.hash||"").replace(/^#/,""));
+  var recoveryError=hp.get("error_code")||hp.get("error")||"";
+  if(recoveryError){
+    var errorLayer=document.createElement("div");
+    errorLayer.id="taraRecoveryErrorLayer";
+    errorLayer.style.cssText="position:fixed;inset:0;z-index:999999;background:rgba(8,20,38,.78);display:flex;align-items:center;justify-content:center;padding:18px;direction:rtl";
+    errorLayer.innerHTML='<div style="width:min(100%,430px);background:#fff;border-radius:20px;padding:24px;color:#172033;font-family:inherit"><h3 style="margin:0 0 10px;color:#b42318">بازیابی رمز انجام نشد</h3><p id="taraRecoveryErrorText" style="font-size:14px;line-height:1.9;margin:0 0 16px"></p><button id="taraRecoveryErrorClose" type="button" style="width:100%;padding:13px;border:0;border-radius:11px;background:#087f8c;color:white;font:inherit;font-weight:700">بازگشت به کاتالوگ</button></div>';
+    document.body.appendChild(errorLayer);
+    document.getElementById("taraRecoveryErrorText").textContent=
+      recoveryError==="otp_expired" ? "لینک بازیابی منقضی یا قبلاً استفاده شده است. از صفحه ورود پنل، یک لینک تازه درخواست کنید و آن را بلافاصله باز کنید."
+      : "لینک بازیابی معتبر نیست یا دسترسی آن تأیید نشد. از صفحه ورود پنل، یک لینک تازه درخواست کنید.";
+    document.getElementById("taraRecoveryErrorClose").addEventListener("click",function(){
+      try{window.history.replaceState(null,document.title,window.location.pathname+window.location.search);}catch(e){}
+      errorLayer.remove();
+    });
+    return;
+  }
   if(hp.get("type")!=="recovery" || !hp.get("access_token")) return;
   var recoveryToken=hp.get("access_token");
+  /* توکن فقط در حافظه همین صفحه می‌ماند؛ آن را فوراً از نوار نشانی پاک می‌کنیم. */
+  try{window.history.replaceState(null,document.title,window.location.pathname+window.location.search);}catch(e){}
   var wrap=document.createElement("div");
   wrap.id="taraRecoveryLayer";
   wrap.style.cssText="position:fixed;inset:0;z-index:999999;background:rgba(8,20,38,.78);display:flex;align-items:center;justify-content:center;padding:18px;direction:rtl";
@@ -5076,9 +5094,10 @@ function taraHandlePasswordRecovery(){
     if(p1.length<12){msg.textContent="رمز باید حداقل ۱۲ کاراکتر داشته باشد.";return;}
     if(!/[a-z]/.test(p1)||!/[A-Z]/.test(p1)||!/[0-9]/.test(p1)||!/[^A-Za-z0-9]/.test(p1)){msg.textContent="رمز باید شامل حروف کوچک و بزرگ انگلیسی، عدد و حداقل یک نماد باشد.";return;}
     if(p1!==p2){msg.textContent="دو رمز واردشده یکسان نیستند.";return;}
-    var base=(sGet("tara_supa_url")||"").replace(/\/+$/,"");
-    var key=sGet("tara_supa_key")||"";
-    if(!base||!key){msg.textContent="اتصال Supabase در این مرورگر پیدا نشد. ابتدا همان نسخه پیش‌نمایش را با تنظیمات اتصال باز کنید.";return;}
+    /* در callback ممکن است boot هنوز اجرا نشده باشد؛ تنظیمات عمومی پروژه fallback امن هستند. */
+    var base=(sGet("tara_supa_url")||"https://aylgpodseqygocqguxjs.supabase.co").replace(/\\/+$/,"");
+    var key=sGet("tara_supa_key")||"sb_publishable_brmLuj_nHJWv2uGZdP_NCw_Pwsxjc24";
+    if(!base||!key){msg.textContent="تنظیمات اتصال Supabase در دسترس نیست. صفحه پیش‌نمایش را دوباره باز کنید.";return;}
     var btn=document.getElementById("taraSaveNewPass");
     btn.disabled=true;btn.textContent="در حال ذخیره…";msg.style.color="#475467";msg.textContent="در حال ارتباط امن با Supabase…";
     fetch(base+"/auth/v1/user",{method:"PUT",headers:{"apikey":key,"Authorization":"Bearer "+recoveryToken,"Content-Type":"application/json"},body:JSON.stringify({password:p1})})
