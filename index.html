@@ -5095,7 +5095,7 @@ function taraHandlePasswordRecovery(){
     if(!/[a-z]/.test(p1)||!/[A-Z]/.test(p1)||!/[0-9]/.test(p1)||!/[^A-Za-z0-9]/.test(p1)){msg.textContent="رمز باید شامل حروف کوچک و بزرگ انگلیسی، عدد و حداقل یک نماد باشد.";return;}
     if(p1!==p2){msg.textContent="دو رمز واردشده یکسان نیستند.";return;}
     /* در callback ممکن است boot هنوز اجرا نشده باشد؛ تنظیمات عمومی پروژه fallback امن هستند. */
-    var base=(sGet("tara_supa_url")||"https://aylgpodseqygocqguxjs.supabase.co").replace(/\\/+$/,"");
+    var base=(sGet("tara_supa_url")||"https://aylgpodseqygocqguxjs.supabase.co").replace(/\/+$/,"");
     var key=sGet("tara_supa_key")||"sb_publishable_brmLuj_nHJWv2uGZdP_NCw_Pwsxjc24";
     if(!base||!key){msg.textContent="تنظیمات اتصال Supabase در دسترس نیست. صفحه پیش‌نمایش را دوباره باز کنید.";return;}
     var btn=document.getElementById("taraSaveNewPass");
