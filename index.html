@@ -4359,8 +4359,12 @@ function admEditBanner(id){
 }
 function admDelBanner(id){
   if(!confirm(T("spec_del_confirm"))) return;
-  DB.banners = DB.banners.filter(function(b){ return b.id!==id; });
-  saveDB(); supaDeleteRecord("tara_banners",id,"بنر"); renderBanners(); admRenderBanners(); toast(ADM.del_banner, "ok");
+  if(!bannerById(id))return;
+  supaDeleteRecord("tara_banners",id,"بنر",function(ok,msg){
+    if(!ok){admStatus(msg||"حذف بنر در سرور ناموفق بود.",false);return;}
+    DB.banners=DB.banners.filter(function(b){return b.id!==id;});
+    saveDB();renderBanners();admRenderBanners();toast(ADM.del_banner,"ok");
+  });
 }
 function admBannerForm(id){
   var b = id ? bannerById(id) : null;
@@ -4421,7 +4425,7 @@ function admSaveBanner(){
 /* ---- specialists tab ---- */
 function admRenderSpecs(){
   var html = '<div class="adm-status" id="admStatusBox"></div>';
-  html += '<div class="adm-note"><b>نمونه‌ها نمایشی هستند:</b> نام و اطلاعات متخصصان پیش‌فرض نمونه است؛ آن‌ها را ویرایش یا حذف کنید و افراد واقعی تیم را اضافه نمایید.</div>';
+  html += '<div class="adm-note">اطلاعات متخصصان از جدول متخصصان کلینیک تارا خوانده می‌شود. برای حفظ یکپارچگی اطلاعات، افزودن، ویرایش و حذف پس از تأیید Supabase اعمال می‌شود.</div>';
   html += (DB.specialists||[]).map(function(sp,i){
     var th = resolveImg(sp.img);
     return '<div class="adm-item">'+
@@ -4442,8 +4446,12 @@ function admEditSpec(id){
 }
 function admDelSpec(id){
   if(!confirm(T("spec_del_confirm"))) return;
-  DB.specialists = DB.specialists.filter(function(sp){ return sp.id!==id; });
-  saveDB(); supaDeleteRecord("tara_specialists",id,"متخصص"); renderSpecs(); admRenderSpecs(); toast(ADM.del_spec, "ok");
+  var target=specById(id);if(!target)return;
+  supaDeleteRecord("tara_specialists",id,"متخصص",function(ok,msg){
+    if(!ok){admStatus(msg||"حذف متخصص در سرور ناموفق بود.",false);return;}
+    DB.specialists=DB.specialists.filter(function(sp){return sp.id!==id;});
+    saveDB();renderSpecs();admRenderSpecs();toast(ADM.del_spec,"ok");
+  });
 }
 function admSpecForm(id){
   var sp = id ? specById(id) : null;
@@ -4682,10 +4690,13 @@ function admEditArticle(id){
 }
 function admDelArticle(id){
   if(!confirm(T("spec_del_confirm"))) return;
-  DB.articles = DB.articles.filter(function(a){ return a.id!==id; });
-  DB.meta = DB.meta || {};
-  DB.meta.articlesInitialized = true;
-  saveDB(); supaDeleteRecord("tara_articles",id,"مقاله"); renderArticlesRow(); renderFamilyPage(); admRenderArticles(); toast(ADM.art_del, "ok");
+  if(!artById(id))return;
+  supaDeleteRecord("tara_articles",id,"مقاله",function(ok,msg){
+    if(!ok){admStatus(msg||"حذف مقاله در سرور ناموفق بود.",false);return;}
+    DB.articles=DB.articles.filter(function(a){return a.id!==id;});
+    DB.meta=DB.meta||{};DB.meta.articlesInitialized=true;
+    saveDB();renderArticlesRow();renderFamilyPage();admRenderArticles();toast(ADM.art_del,"ok");
+  });
 }
 function artBodyToText(body){
   return (body||[]).map(function(s){ return "## "+s.h+"\n"+s.p; }).join("\n\n");
