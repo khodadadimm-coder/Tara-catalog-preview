@@ -5058,7 +5058,8 @@ function taraHandlePasswordRecovery(){
     var p1=document.getElementById("taraNewPass").value;
     var p2=document.getElementById("taraNewPass2").value;
     var msg=document.getElementById("taraRecoveryMsg");
-    if(p1.length<12){msg.textContent="رمز باید حداقل ۱۲ کاراکتر داشته باشد.";return;}\n    if(!/[a-z]/.test(p1)||!/[A-Z]/.test(p1)||!/[0-9]/.test(p1)||!/[^A-Za-z0-9]/.test(p1)){msg.textContent="رمز باید شامل حروف کوچک و بزرگ انگلیسی، عدد و حداقل یک نماد باشد.";return;}
+    if(p1.length<12){msg.textContent="رمز باید حداقل ۱۲ کاراکتر داشته باشد.";return;}
+    if(!/[a-z]/.test(p1)||!/[A-Z]/.test(p1)||!/[0-9]/.test(p1)||!/[^A-Za-z0-9]/.test(p1)){msg.textContent="رمز باید شامل حروف کوچک و بزرگ انگلیسی، عدد و حداقل یک نماد باشد.";return;}
     if(p1!==p2){msg.textContent="دو رمز واردشده یکسان نیستند.";return;}
     var base=(sGet("tara_supa_url")||"").replace(/\/+$/,"");
     var key=sGet("tara_supa_key")||"";
