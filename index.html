@@ -2056,15 +2056,10 @@ function taraRoleDenied(cb,message){
   return false;
 }
 function taraApplyRoleUI(){
-  var isDeputy=SUPA.roleReady&&SUPA.role==="content_manager";
+  var canReadRequests=taraCan("requests_read");
   var reqTab=document.querySelector('#admTabs [data-tab="reqs"]');
-  if(reqTab)reqTab.style.display=isDeputy?"none":"";
-  if(isDeputy&&ST.admTab==="reqs")admTab("banners");
-  if(isDeputy){
-    ["supaPushReqs()","exportReqsXls()","exportReqsCsv()","admSupaPush()"].forEach(function(action){
-      document.querySelectorAll("#admBody button[onclick=\""+action+"\"]").forEach(function(btn){btn.style.display="none";});
-    });
-  }
+  if(reqTab)reqTab.style.display=canReadRequests?"":"none";
+  if(!canReadRequests&&ST.admTab==="reqs")admTab("banners");
   var title=document.querySelector("#adminPanelView .adm-tabs");
   if(title)title.setAttribute("data-admin-role",SUPA.role||"unverified");
 }
@@ -4980,7 +4975,7 @@ function admRenderReqs(){
   html += '<div class="export-btns" style="margin-bottom:12px">'+
     '<button class="btn btn-soft sm" onclick="exportReqsXls()">'+ADM.exp_reqs_xls+'</button>'+
     '<button class="btn btn-outline sm" onclick="exportReqsCsv()">'+ADM.exp_csv+'</button>'+
-    '<button class="btn btn-outline sm" onclick="supaPushReqs()">'+ADM.supa_push_reqs+'</button></div>';
+    (taraCan("requests_write")?'<button class="btn btn-outline sm" onclick="supaPushReqs()">'+ADM.supa_push_reqs+'</button>':'')+'</div>';
   if(!list.length) html += '<div class="empty-state" style="padding:26px"><div class="e">📭</div><p>'+ADM.no_reqs+'</p></div>';
   else html += list.map(function(r){
     return '<div class="req-adm"><span class="cd">'+esc(r.code)+'</span><span class="st">'+esc(T("req_st"))+'</span><br>'+
