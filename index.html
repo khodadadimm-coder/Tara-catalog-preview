@@ -2449,7 +2449,7 @@ function supaSyncRecord(table, row, label, cb){
     });
 }
 function supaDeleteRecord(table, id, label, cb){
-  var allowedTables=["tara_banners","tara_specialists","tara_articles","tara_media","tara_reviews"];
+  var allowedTables=["tara_banners","tara_specialists","tara_articles","tara_media","tara_reviews","tara_service_images"];
   if(allowedTables.indexOf(table)<0){if(cb)cb(false,"حذف برای این جدول از مسیر عمومی مجاز نیست.");else toast("حذف برای این جدول از مسیر عمومی مجاز نیست.","err");return;}
   var cap=(table==="tara_reviews")?"reviews_delete":"content_delete";
   if(!taraCan(cap)){taraRoleDenied(cb,"این حساب برای حذف آنلاین "+label+" مجوز ندارد یا نقش آن هنوز تأیید نشده است.");return;}
@@ -4729,13 +4729,19 @@ function admServiceForm(id){
   var all=DB.allServices||SERVICES;
   var s=id?all.find(function(x){return x.id===id;}):null,fa=s&&s.fa?s.fa:{},en=s&&s.en?s.en:{};
   var cats=CATS.map(function(c){return '<option value="'+esc(c.id)+'"'+((s?s.cat:'ot')===c.id?' selected':'')+'>'+esc(L(CATNAMES[c.id]))+'</option>';}).join('');
+  var serviceImages=s?(DB.serviceImages||[]).filter(function(im){return im.service_id===s.id&&im.is_active!==false;}).sort(function(a,b){return (a.sort_order||0)-(b.sort_order||0);}):[];
+  var imageRows=serviceImages.length?serviceImages.map(function(im){
+    var src=supaStoragePublicUrl(im.storage_path);
+    return '<div class="adm-item"><img src="'+esc(src)+'" alt="" style="width:64px;height:48px;object-fit:cover;border-radius:8px"><div class="t">'+esc(im.alt_text||'تصویر خدمت')+'<small>'+esc(im.storage_path||'')+'</small></div><div class="acts"><button class="adm-icon-btn del" onclick="admDeleteServiceImage(\''+esc(im.id)+'\')">🗑</button></div></div>';
+  }).join(''):'<div class="adm-note">برای این خدمت هنوز تصویر ذخیره‌شده‌ای در Storage ثبت نشده است.</div>';
   return '<div class="adm-card"><h4>'+(s?'ویرایش خدمت':'افزودن خدمت')+'</h4>'+
     '<div class="adm-row">'+admField('عنوان فارسی','svT',fa.t||'')+admField('عنوان انگلیسی','svTe',en.t||'')+'</div>'+
     '<div class="adm-row">'+admField('توضیح کوتاه فارسی','svD',fa.d||'')+admField('توضیح کوتاه انگلیسی','svDe',en.d||'')+'</div>'+
     '<div class="adm-row">'+admField('شرح کامل فارسی','svF',fa.full||'','textarea')+admField('شرح کامل انگلیسی','svFe',en.full||'','textarea')+'</div>'+
     '<div class="f-group"><label>دسته‌بندی</label><select id="svCat">'+cats+'</select></div>'+
-    '<div class="adm-row">'+admField('گروه‌های سنی (با ویرگول)','svA',(s&&s.ages||['child']).join(','))+admField('کلید تصاویر فعلی (با ویرگول)','svImgs',(s&&s.imgs||[]).join(','))+'</div>'+
+    '<div class="adm-row">'+admField('گروه‌های سنی (با ویرگول)','svA',(s&&s.ages||['child']).join(','))+admField('کلید تصاویر قدیمی (در صورت وجود)','svImgs',(s&&s.imgs||[]).join(','))+'</div>'+
     '<div class="adm-row">'+admField('کاربردها فارسی (هر خط یک مورد)','svApps',(fa.apps||[]).join('\n'),'textarea')+admField('Applications English (one per line)','svAppsE',(en.apps||[]).join('\n'),'textarea')+'</div>'+
+    (s?'<div class="f-group"><label>تصاویر ثبت‌شده در Storage — حذف فقط پس از تأیید سرور</label>'+imageRows+'</div>':'')+
     '<div class="f-group"><label>افزودن تصاویر جدید (JPG / PNG / WebP، حداکثر ۵ مگابایت برای هر فایل)</label><input id="svFiles" type="file" accept="image/jpeg,image/png,image/webp" multiple></div>'+
     '<div style="display:flex;gap:8px;align-items:center;margin:8px 0 14px"><label><input id="svActive" type="checkbox" '+(!s||s.is_active!==false?'checked':'')+' style="width:auto"> فعال</label></div>'+
     '<div style="display:flex;gap:8px"><button class="btn btn-primary" onclick="admSaveService()">ذخیره در Supabase</button><button class="btn btn-outline" onclick="ST.admForm=null;admRenderServices()">انصراف</button></div></div>';
@@ -4760,6 +4766,8 @@ function admSaveService(){
   if(!row.ages.length){admStatus('حداقل یک گروه سنی معتبر انتخاب کنید.',false);return;}
   var files=Array.prototype.slice.call($('#svFiles').files||[]);
   function saveRow(){
+    var savedImages=(DB.serviceImages||[]).filter(function(im){return im.service_id===row.id&&im.is_active!==false;}).sort(function(a,b){return (a.sort_order||0)-(b.sort_order||0);});
+    if(savedImages.length)row.imgs=savedImages.map(function(im){return supaStoragePublicUrl(im.storage_path);});
     supaSyncRecord('tara_services',row,'خدمت',function(ok,msg){
       if(!ok){admStatus(msg||'ذخیره خدمت ناموفق بود.',false);return;}
       DB.allServices=DB.allServices||SERVICES;
@@ -4776,14 +4784,34 @@ function admSaveService(){
     var file=files[index++];
     supaUploadImage(file,'services/'+row.id,function(ok,res){
       if(!ok){admStatus('بارگذاری تصویر متوقف شد. تصاویر بارگذاری‌شده قبلی حفظ شده‌اند. '+res,false);return;}
-      var meta={id:taraUuid(),service_id:row.id,storage_path:res.path,alt_text:title,caption:'',sort_order:(old&&old.imgs?old.imgs.length:0)+uploaded+1,is_active:true};
+      var currentCount=(DB.serviceImages||[]).filter(function(im){return im.service_id===row.id&&im.is_active!==false;}).length;
+      var meta={id:taraUuid(),service_id:row.id,storage_path:res.path,alt_text:title,caption:'',sort_order:currentCount+1,is_active:true};
       supaSyncRecord('tara_service_images',meta,'تصویر خدمت',function(saved,msg){
-        if(!saved){admStatus('فایل در Storage بارگذاری شد اما ثبت مشخصات آن ناموفق بود: '+msg,false);return;}
+        if(!saved){supaCleanupStorageImage(res.url,function(cleaned,detail){if(!cleaned)admStatus(detail,false);});admStatus('فایل در Storage بارگذاری شد اما ثبت مشخصات آن تأیید نشد: '+msg,false);return;}
+        DB.serviceImages=DB.serviceImages||[];DB.serviceImages.push(meta);
         uploaded++;nextUpload();
       });
     });
   }
   nextUpload();
+}
+function admDeleteServiceImage(imageId){
+  var image=(DB.serviceImages||[]).find(function(im){return String(im.id)===String(imageId);});
+  if(!image||!confirm('این تصویر از خدمت حذف شود؟ ابتدا حذف رکورد در Supabase تأیید می‌شود و فایل فقط در صورت نداشتن ارجاع دیگر پاک خواهد شد.'))return;
+  supaDeleteRecord('tara_service_images',image.id,'تصویر خدمت',function(ok,msg){
+    if(!ok){admStatus(msg||'حذف تصویر خدمت در سرور تأیید نشد.',false);return;}
+    DB.serviceImages=(DB.serviceImages||[]).filter(function(im){return String(im.id)!==String(image.id);});
+    var path=supaStoragePathFromValue(image.storage_path);
+    var all=DB.allServices||SERVICES;
+    var service=all.find(function(x){return x.id===image.service_id;});
+    if(service&&Array.isArray(service.imgs)){
+      service.imgs=service.imgs.filter(function(v){return supaStoragePathFromValue(v)!==path;});
+    }
+    SERVICES=(DB.allServices||SERVICES).filter(function(x){return x.is_active!==false;});
+    saveDB();renderAll();admRenderServices();
+    supaCleanupStorageImage(image.storage_path,function(cleaned,detail){if(!cleaned)admStatus(detail,false);});
+    admStatus('رکورد تصویر از Supabase حذف شد؛ بررسی حذف امن فایل Storage انجام شد.',true);
+  });
 }
 function admDeleteService(id){
   var s=(DB.allServices||SERVICES).find(function(x){return x.id===id;});if(!s||s.is_active===false||!confirm('این خدمت از کاتالوگ غیرفعال شود؟ اطلاعات و تصاویر آن حذف نخواهند شد.'))return;
