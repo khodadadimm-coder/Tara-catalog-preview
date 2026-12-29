@@ -5102,35 +5102,121 @@ function admSaveClinic(){
     }
   });
 }
-/* ---- requests tab ---- */
+/* ---- requests tab: dedicated code-key CRUD (tara_requests has PRIMARY KEY(code)) ---- */
+function supaUpdateRequest(code, patch, cb){
+  if(!taraCan("requests_write")){taraRoleDenied(cb,"این حساب برای پیگیری و ویرایش درخواست‌ها مجوز ندارد.");return;}
+  if(!SUPA.ok||!SUPA.token){if(cb)cb(false,"برای ویرایش درخواست، نشست Supabase معتبر لازم است.");return;}
+  if(!code||!patch||typeof patch!=="object"){if(cb)cb(false,"کد یا اطلاعات ویرایش درخواست معتبر نیست.");return;}
+  var allowed={name:true,phone:true,shift:true,note:true};
+  var safePatch={};
+  Object.keys(patch).forEach(function(k){if(allowed[k])safePatch[k]=patch[k];});
+  if(!Object.keys(safePatch).length){if(cb)cb(false,"هیچ فیلد مجازی برای ویرایش ارسال نشد.");return;}
+  supaFetch(SUPA.url+"/rest/v1/tara_requests?code=eq."+encodeURIComponent(String(code)),
+    {method:"PATCH",headers:Object.assign({"Prefer":"return=representation"},supaHeaders()),body:JSON.stringify(safePatch)},
+    function(fp){
+      fp.then(function(r){
+        if(!r.ok){supaErrBody(r,function(e){if(cb)cb(false,"ویرایش درخواست ناموفق بود: "+supaFormatErr(r.status,e));});return;}
+        r.json().then(function(rows){
+          var saved=Array.isArray(rows)?rows.find(function(x){return String(x.code)===String(code);}):null;
+          if(cb)cb(!!saved,saved||"سرور تغییر درخواست را با همان کد پیگیری تأیید نکرد؛ اطلاعات محلی تغییر نکرد.");
+        }).catch(function(){if(cb)cb(false,"پاسخ ویرایش درخواست قابل خواندن نبود؛ تغییر تأیید نشد.");});
+      }).catch(function(){if(cb)cb(false,"خطای شبکه هنگام ویرایش درخواست؛ تغییر تأیید نشد.");});
+    });
+}
+function supaDeleteRequest(code,cb){
+  if(!taraCan("requests_write")){taraRoleDenied(cb,"این حساب برای حذف درخواست‌ها مجوز ندارد.");return;}
+  if(!SUPA.ok||!SUPA.token){if(cb)cb(false,"برای حذف درخواست، نشست Supabase معتبر لازم است.");return;}
+  if(!code){if(cb)cb(false,"کد پیگیری درخواست معتبر نیست.");return;}
+  supaFetch(SUPA.url+"/rest/v1/tara_requests?code=eq."+encodeURIComponent(String(code)),
+    {method:"DELETE",headers:Object.assign({"Prefer":"return=representation"},supaHeaders())},
+    function(fp){
+      fp.then(function(r){
+        if(!r.ok){supaErrBody(r,function(e){if(cb)cb(false,"حذف درخواست ناموفق بود: "+supaFormatErr(r.status,e));});return;}
+        r.json().then(function(rows){
+          var deleted=Array.isArray(rows)&&rows.some(function(x){return String(x.code)===String(code);});
+          if(cb)cb(deleted,deleted?"":"سرور حذف درخواست با این کد را تأیید نکرد؛ اطلاعات محلی تغییر نکرد.");
+        }).catch(function(){if(cb)cb(false,"پاسخ حذف درخواست قابل خواندن نبود؛ حذف تأیید نشد.");});
+      }).catch(function(){if(cb)cb(false,"خطای شبکه هنگام حذف درخواست؛ حذف تأیید نشد.");});
+    });
+}
+var TARA_REQ_EDIT_CODE="";
+function admEditRequest(code){
+  if(!taraCan("requests_write")){taraRoleDenied(null,"این حساب مجاز به ویرایش درخواست نیست.");return;}
+  if(!getReqs().some(function(r){return String(r.code)===String(code);}))return;
+  TARA_REQ_EDIT_CODE=String(code);admRenderReqs();
+}
+function admCancelRequestEdit(){TARA_REQ_EDIT_CODE="";admRenderReqs();}
+function admSaveRequest(code){
+  if(!taraCan("requests_write")){taraRoleDenied(null,"این حساب مجاز به ویرایش درخواست نیست.");return;}
+  var current=getReqs().find(function(r){return String(r.code)===String(code);});
+  if(!current){admStatus("درخواست موردنظر در فهرست فعلی پیدا نشد.",false);return;}
+  var name=$("#arName").value.trim(),phone=$("#arPhone").value.trim(),shift=$("#arShift").value;
+  var followup=$("#arFollowup").value.trim();
+  if(!name||!phone){admStatus("نام و شماره تماس نمی‌توانند خالی باشند.",false);return;}
+  if(["am","pm","any"].indexOf(shift)<0){admStatus("بازه زمانی انتخاب‌شده معتبر نیست.",false);return;}
+  var patch={name:name,phone:phone,shift:shift};
+  if(followup)patch.note=(current.note?current.note+"\n":"")+"پیگیری مدیر: "+followup;
+  supaUpdateRequest(code,patch,function(ok,result){
+    if(!ok){admStatus(result||"ویرایش درخواست در سرور تأیید نشد.",false);return;}
+    DB.reqs=(DB.reqs||[]).map(function(r){return String(r.code)===String(code)?Object.assign({},r,patch):r;});
+    saveDB();TARA_REQ_EDIT_CODE="";admRenderReqs();
+    toast("تغییرات درخواست در Supabase ذخیره شد.","ok");
+  });
+}
+function admDeleteRequest(code){
+  if(!taraCan("requests_write")){taraRoleDenied(null,"این حساب مجاز به حذف درخواست نیست.");return;}
+  if(!confirm("درخواست با کد پیگیری "+String(code)+" برای همیشه از پایگاه داده حذف شود؟"))return;
+  supaDeleteRequest(code,function(ok,msg){
+    if(!ok){admStatus(msg||"حذف درخواست در سرور تأیید نشد.",false);return;}
+    DB.reqs=(DB.reqs||[]).filter(function(r){return String(r.code)!==String(code);});
+    saveDB();if(TARA_REQ_EDIT_CODE===String(code))TARA_REQ_EDIT_CODE="";
+    admRenderReqs();toast("درخواست از Supabase حذف شد.","ok");
+  });
+}
 function admRenderReqs(){
   if(!taraCan("requests_read")){
     $("#admBody").innerHTML='<div class="adm-status show err">دسترسی به درخواست‌های خانواده‌ها برای این نشست تأیید نشده است.</div>';
     return;
   }
-  var list = getReqs();
-  var html = '<div class="adm-status" id="admStatusBox"></div>';
-  html += '<div class="adm-note">'+ADM.reqs_hint+'</div>';
-  html += '<div class="export-btns" style="margin-bottom:12px">'+
-    (taraCan("account_admin")?'<button class="btn btn-soft sm" onclick="exportReqsXls()">'+ADM.exp_reqs_xls+'</button><button class="btn btn-outline sm" onclick="exportReqsCsv()">'+ADM.exp_csv+'</button>':'<span class="adm-note">خروجی‌گرفتن از اطلاعات درخواست‌ها فقط برای مدیر اصلی مجاز است.</span>')+
-    (taraCan("requests_write")?'<button class="btn btn-outline sm" onclick="supaPushReqs()">'+ADM.supa_push_reqs+'</button>':'')+'</div>';
-  if(!list.length) html += '<div class="empty-state" style="padding:26px"><div class="e">📭</div><p>'+ADM.no_reqs+'</p></div>';
-  else html += list.map(function(r){
-    return '<div class="req-adm"><span class="cd">'+esc(r.code)+'</span><span class="st">'+esc(T("req_st"))+'</span><br>'+
+  var list=getReqs(),html='<div class="adm-status" id="admStatusBox"></div>';
+  html+='<div class="adm-note">'+ADM.reqs_hint+'<br>ویرایش و حذف هر درخواست با کد پیگیری یکتا انجام می‌شود؛ یادداشت پیگیری به توضیح قبلی افزوده خواهد شد.</div>';
+  html+='<div class="export-btns" style="margin-bottom:12px">'+
+    '<button class="btn btn-soft sm" onclick="exportReqsXls()">'+ADM.exp_reqs_xls+'</button>'+
+    '<button class="btn btn-outline sm" onclick="exportReqsCsv()">'+ADM.exp_csv+'</button>'+
+    (taraCan("bulk_sync")?'<button class="btn btn-outline sm" onclick="supaPushReqs()">'+ADM.supa_push_reqs+'</button>':'')+'</div>';
+  if(!list.length)html+='<div class="empty-state" style="padding:26px"><div class="e">📭</div><p>'+ADM.no_reqs+'</p></div>';
+  else html+=list.map(function(r){
+    var editing=TARA_REQ_EDIT_CODE===String(r.code);
+    var shift=String(r.shift||"any");
+    var card='<div class="req-adm"><span class="cd">'+esc(r.code)+'</span><span class="st">'+esc(T("req_st"))+'</span><br>'+
       '<b>'+esc(r.name)+'</b> — '+esc(r.phone)+'<br>'+esc(r.service||"—")+' • '+esc(dtStr(r.ts))+
-      (r.note?'<br>'+esc(r.note):"")+'</div>';
+      (r.note?'<br>'+esc(r.note):"");
+    if(editing){
+      card+='<div class="adm-card" style="margin-top:10px"><div class="adm-row">'+
+        '<div class="f-group"><label for="arName">نام درخواست‌دهنده</label><input id="arName" type="text" value="'+esc(r.name||"")+'"></div>'+
+        '<div class="f-group"><label for="arPhone">شماره تماس</label><input id="arPhone" type="tel" inputmode="tel" value="'+esc(r.phone||"")+'"></div></div>'+
+        '<div class="f-group"><label for="arShift">بازه زمانی ترجیحی</label><select id="arShift">'+
+        '<option value="am"'+(shift==="am"?" selected":"")+'>صبح</option><option value="pm"'+(shift==="pm"?" selected":"")+'>بعدازظهر</option><option value="any"'+(shift==="any"?" selected":"")+'>فرقی ندارد</option></select></div>'+
+        '<div class="f-group"><label for="arFollowup">یادداشت پیگیری جدید (به توضیح قبلی افزوده می‌شود)</label><textarea id="arFollowup" rows="3" placeholder="نتیجه تماس یا اقدام انجام‌شده"></textarea></div>'+
+        '<div class="export-btns"><button class="btn btn-primary sm" onclick="admSaveRequest(\''+esc(r.code)+'\')">ذخیره تغییرات</button>'+
+        '<button class="btn btn-outline sm" onclick="admCancelRequestEdit()">انصراف</button></div></div>';
+    }else if(taraCan("requests_write")){
+      card+='<div class="export-btns" style="margin-top:10px"><button class="btn btn-outline sm" onclick="admEditRequest(\''+esc(r.code)+'\')">ویرایش / ثبت پیگیری</button>'+
+        '<button class="btn btn-danger sm" onclick="admDeleteRequest(\''+esc(r.code)+'\')">حذف درخواست</button></div>';
+    }
+    return card+'</div>';
   }).join("");
-  $("#admBody").innerHTML = html;
+  $("#admBody").innerHTML=html;
 }
 function exportReqsXls(){
-  if(!taraCan("account_admin")){taraRoleDenied(null,"خروجی درخواست‌های خانواده‌ها فقط برای مدیر اصلی مجاز است.");return;}
-  var rows = getReqs().map(function(r){ return [r.code, r.name, r.phone, r.service, r.shift, r.note, dtStr(r.ts)]; });
-  exportXls("tara-requests", ["کد","نام","تلفن","خدمت","بازه","توضیحات","تاریخ"], rows);
+  if(!taraCan("requests_read")){taraRoleDenied(null,"خروجی درخواست‌های خانواده‌ها فقط برای مدیران عملیاتی مجاز است.");return;}
+  var rows=getReqs().map(function(r){return [r.code,r.name,r.phone,r.service,r.shift,r.note,dtStr(r.ts)];});
+  exportXls("tara-requests",["کد","نام","تلفن","خدمت","بازه","توضیحات","تاریخ"],rows);
 }
-function exportReqsCsv(){ 
-  if(!taraCan("account_admin")){taraRoleDenied(null,"خروجی درخواست‌های خانواده‌ها فقط برای مدیر اصلی مجاز است.");return;}
-  var rows = getReqs().map(function(r){ return [r.code, r.name, r.phone, r.service, r.shift, r.note, dtStr(r.ts)]; });
-  exportCsv("tara-requests", ["کد","نام","تلفن","خدمت","بازه","توضیحات","تاریخ"], rows);
+function exportReqsCsv(){
+  if(!taraCan("requests_read")){taraRoleDenied(null,"خروجی درخواست‌های خانواده‌ها فقط برای مدیران عملیاتی مجاز است.");return;}
+  var rows=getReqs().map(function(r){return [r.code,r.name,r.phone,r.service,r.shift,r.note,dtStr(r.ts)];});
+  exportCsv("tara-requests",["کد","نام","تلفن","خدمت","بازه","توضیحات","تاریخ"],rows);
 }
 /* ---- data tab ---- */
 function admRenderData(){
@@ -5224,7 +5310,7 @@ function admSupaPush(){
 }
 /* ارسال درخواست‌های ثبت‌شده (نیازمند ورود مدیر — داده‌ی شخصی) */
 function supaPushReqs(){
-  if(!taraCan("requests_write")){taraRoleDenied(null,"ثبت یا همگام‌سازی درخواست‌ها فقط برای مدیر اصلی مجاز است.");return;}
+  if(!taraCan("bulk_sync")){taraRoleDenied(null,"همگام‌سازی گروهی درخواست‌ها فقط برای مدیر اصلی مجاز است.");return;}
   if(!SUPA.ok){ toast(ADM.supa_none, "err"); return; }
   if(!SUPA.token){ toast(ADM.supa_not_logged, "err"); return; }
   if(!getReqs().length){ toast(ADM.no_reqs, "err"); return; }
