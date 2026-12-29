@@ -78,3 +78,23 @@
 ## Current decision
 
 Proceed with Preview source review and role-aware code preparation only. No Supabase SQL or live-data changes are authorized by this plan.
+
+## Preview code phase — implemented on 2026-12-29
+
+The Preview branch now contains an initial role-aware client layer in `index.html`:
+
+- After Auth sign-in, the app verifies the access token with `/auth/v1/user`, then reads only the signed-in user's `profiles.role,is_active` row.
+- A role is accepted only when the profile exists, is active, and has role `admin` or `content_manager`. Missing, inactive, unreadable, or unsupported profiles fail closed for online write operations.
+- A centralized capability map distinguishes primary administrator and deputy capabilities.
+- Single-record writes/deletes, clinic-content save, image upload, bulk sync, and request bulk sync have client-side capability checks.
+- The deputy UI hides the requests tab and request export/bulk actions for now because the current shared RLS policy inventory does not yet grant the deputy request access.
+- Restored sessions are re-validated; an expired access token attempts the existing refresh-token flow before the session is cleared.
+- JavaScript syntax was checked after the changes. This is a static syntax check, not an end-to-end browser or authorization test.
+
+### Important limitations — not production authorization yet
+
+- These checks are a Preview/UI safety layer only. They are not a substitute for RLS and grants.
+- The current shared Supabase policies still contain single-admin UID restrictions on most content tables. Therefore a future `content_manager` may pass the Preview role check but still be rejected by the database until the separate, reviewed RLS migration is approved and deployed.
+- Requests access for the deputy is intentionally deferred; the current role layer does not expose request data or request export to the deputy.
+- No deputy Auth user has been created, no role has been assigned, and no Supabase SQL, RLS, Storage policy, table, or real clinic data has been changed.
+- No live authorization test has been claimed. Before deployment, both roles must be tested against the actual server policies, including negative tests for profile/role changes and restricted request/review deletes.
