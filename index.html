@@ -5045,6 +5045,7 @@ function admSupaPush(){
 }
 /* ارسال درخواست‌های ثبت‌شده (نیازمند ورود مدیر — داده‌ی شخصی) */
 function supaPushReqs(){
+  if(!taraCan("requests_write")){taraRoleDenied(null,"ثبت یا همگام‌سازی درخواست‌ها فقط برای مدیر اصلی مجاز است.");return;}
   if(!SUPA.ok){ toast(ADM.supa_none, "err"); return; }
   if(!SUPA.token){ toast(ADM.supa_not_logged, "err"); return; }
   if(!getReqs().length){ toast(ADM.no_reqs, "err"); return; }
