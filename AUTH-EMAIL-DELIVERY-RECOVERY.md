@@ -1,36 +1,42 @@
-# Tara Clinic — Auth Email Recovery (Deferred SMTP)
+# Tara Clinic — Auth Email Recovery and Single-Owner Handover
 
-**Status:** Custom SMTP setup is deferred. No provider account, DNS record, Supabase Auth setting, or credential has been changed.
-**Target:** Existing Supabase project `Tara-clinic` (`aylgpodseqygocqguxjs`).
+**Status:** Existing Supabase Auth email recovery remains in use. Custom SMTP is deferred. No provider account, DNS record, Auth setting, or credential has been changed.
+**Project:** `Tara-clinic` (`aylgpodseqygocqguxjs`)
 
-## Current decision
+## Current password recovery
 
-The clinic does not currently have a registered domain or access to domain DNS. Therefore the earlier Brevo/Resend custom SMTP proposal is not actionable and is not part of the current delivery path.
+- Keep the existing Supabase Auth password-recovery flow.
+- Do not disable email confirmation, weaken password requirements, or evade rate limits.
+- If rate-limited, wait for the provider limit to reset and use only the newest valid recovery link.
+- The local 4–6 digit PIN is only a device lock. Resetting it does not replace Supabase Auth verification.
 
-For now:
-- Keep the existing Supabase built-in Auth email recovery flow.
-- Do not disable email confirmation, weaken password requirements, or attempt to evade rate limits.
-- Avoid repeated recovery-email requests; wait for the provider limit to reset and use only the newest recovery link.
-- Do not create a deputy account until the approved owner/deputy database authorization model has been implemented and verified in an isolated environment.
+## If the administrator forgets the login email
 
-## Owner recovery and handover
+The public panel must not reveal the registered email or permit an unauthenticated email change.
 
-The primary owner must retain control of the Supabase organization/project account and its recovery email independently of the clinic's deputy account. If the owner loses access to the former mailbox, recovery must follow the official Supabase account/organization recovery process and the email provider's account recovery process. This is an out-of-band ownership safeguard, not a promise that it bypasses Supabase Auth email delivery limits.
+1. Contact the technical support contact supplied in the handover pack, or the verified Supabase project/organization owner.
+2. Verify the claimant's identity and authority to manage the clinic out of band.
+3. If the owner has merely forgotten the address, identify the existing account through the trusted project-owner process.
+4. If the mailbox is inaccessible, recover it through the mailbox provider where possible.
+5. If the Supabase project-owner account is also inaccessible, use Supabase's official account/organization recovery process. The clinic panel's password-reset flow cannot recover project ownership.
+6. After verification, change the email on the existing Auth user through a trusted authenticated process; preserve the UUID and profile.
+7. Test sign-in and password recovery to the new mailbox and record the recovery event without storing secrets.
 
-During client handover:
-1. Establish a client-controlled owner email and ensure the client controls the Supabase organization/project.
-2. Verify owner access and recovery before changing the clinic's primary administrator.
-3. Update Auth email/contact details only through the supported authenticated process.
-4. Verify the new owner can sign in and complete a recovery test before removing developer access.
-5. Provision the deputy only after the database policies and Preview UI have passed the agreed tests.
+The Preview “forgot email” guidance is not itself proof of identity and must not expose account details.
 
-Never put passwords, SMTP credentials, access tokens, service-role keys, or recovery links in GitHub, source code, screenshots, or chat.
+## Final handover
 
-## Revisit custom SMTP only when
+1. The clinic owner provides and verifies an email mailbox they personally control.
+2. Change the email on the current Auth user using the supported authenticated Supabase Auth user-update flow. Complete all configured confirmations.
+3. Verify the Auth UID remains unchanged and the active profile/role is preserved.
+4. The clinic owner sets a new password and completes a password-recovery test.
+5. Transfer Supabase organization/project ownership, GitHub repository access, and hosting/domain/DNS separately.
+6. Remove developer access only after the clinic owner confirms independent access to the panel and infrastructure.
 
-- The clinic owns or controls a registered domain.
-- The clinic has working DNS access to publish the exact sender-verification records.
-- A transactional email provider account is approved and the sender domain is verified.
-- The owner explicitly approves the provider and Supabase SMTP configuration.
+## Custom SMTP
 
-No SMTP provider or configuration is selected at this stage.
+The clinic has no registered domain/DNS access at this stage. Custom SMTP remains deferred until the clinic controls a domain, DNS records, and an approved transactional email provider. Do not add a new recurring service or cost without approval.
+
+## Security prohibitions
+
+Never put passwords, recovery links, access tokens, service-role keys, or private identity documents in GitHub, source code, screenshots, or chat. Never change `auth.users` by ad-hoc SQL for this handover.
