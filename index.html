@@ -2433,17 +2433,19 @@ function supaSyncRecord(table, row, label, cb){
   if(allowedTables.indexOf(table)<0){if(cb)cb(false,"جدول برای عملیات ویرایش مجاز نیست.");else toast("جدول برای عملیات ویرایش مجاز نیست.","err");return;}
   var cap=(table==="tara_reviews")?"reviews_write":(table==="tara_requests")?"requests_write":"content_write";
   if(!taraCan(cap)){taraRoleDenied(cb,"این حساب برای ذخیره آنلاین "+label+" مجوز ندارد یا نقش آن هنوز تأیید نشده است.");return;}
-  if(!SUPA.ok){ if(cb) cb(false,"اتصال Supabase تنظیم نشده است."); return; }
-  if(!SUPA.token){ var noAuth="تغییر فقط محلی ذخیره شد؛ برای همگام‌سازی آنلاین ابتدا وارد پنل مدیریت شوید."; if(cb) cb(false,noAuth); else toast(noAuth,"err"); return; }
-  if(!row || !row.id){ var noId="شناسه‌ی رکورد برای همگام‌سازی معتبر نیست."; if(cb) cb(false,noId); else toast(noId,"err"); return; }
-  supaFetch(SUPA.url + "/rest/v1/" + table + "?on_conflict=id",
-    {method:"POST", headers:Object.assign({"Prefer":"resolution=merge-duplicates,return=minimal"}, supaHeaders()),
-     body:JSON.stringify(row)},
+  if(!SUPA.ok){if(cb)cb(false,"اتصال Supabase تنظیم نشده است.");return;}
+  if(!SUPA.token){if(cb)cb(false,"برای ذخیره آنلاین ابتدا با حساب مدیر وارد شوید.");return;}
+  if(!row||!row.id){if(cb)cb(false,"شناسه‌ی رکورد برای همگام‌سازی معتبر نیست.");return;}
+  supaFetch(SUPA.url+"/rest/v1/"+table+"?on_conflict=id",
+    {method:"POST",headers:Object.assign({"Prefer":"resolution=merge-duplicates,return=representation"},supaHeaders()),body:JSON.stringify(row)},
     function(fp){
       fp.then(function(r){
-        if(r.ok){ if(cb) cb(true,""); return; }
-        supaErrBody(r,function(e){ var msg="همگام‌سازی "+label+" ناموفق بود: "+supaFormatErr(r.status,e); if(cb) cb(false,msg); else toast("ذخیره محلی انجام شد؛ "+msg,"err"); });
-      }).catch(function(){ var msg="خطای شبکه هنگام همگام‌سازی "+label+"."; if(cb) cb(false,msg); else toast("ذخیره محلی انجام شد؛ "+msg,"err"); });
+        if(!r.ok){supaErrBody(r,function(e){if(cb)cb(false,"ذخیره "+label+" ناموفق بود: "+supaFormatErr(r.status,e));});return;}
+        r.json().then(function(rows){
+          var confirmed=Array.isArray(rows)&&rows.some(function(x){return String(x.id)===String(row.id);});
+          if(cb)cb(confirmed,confirmed?"":"سرور درخواست را پذیرفت، اما رکورد با شناسه موردنظر را در پاسخ تأیید نکرد؛ وضعیت ذخیره نامشخص است و تغییر محلی اعمال نشد.");
+        }).catch(function(){if(cb)cb(false,"پاسخ سرور قابل خواندن نبود؛ ذخیره تأیید نشد.");});
+      }).catch(function(){if(cb)cb(false,"خطای شبکه هنگام ذخیره "+label+"؛ ذخیره تأیید نشد.");});
     });
 }
 function supaDeleteRecord(table, id, label, cb){
@@ -2452,15 +2454,18 @@ function supaDeleteRecord(table, id, label, cb){
   var cap=(table==="tara_reviews")?"reviews_delete":"content_delete";
   if(!taraCan(cap)){taraRoleDenied(cb,"این حساب برای حذف آنلاین "+label+" مجوز ندارد یا نقش آن هنوز تأیید نشده است.");return;}
   if(!SUPA.ok){if(cb)cb(false,"اتصال Supabase تنظیم نشده است.");return;}
-  if(!SUPA.token){var noAuth="برای حذف آنلاین ابتدا وارد پنل مدیریت شوید.";if(cb)cb(false,noAuth);else toast(noAuth,"err");return;}
+  if(!SUPA.token){if(cb)cb(false,"برای حذف آنلاین ابتدا وارد پنل مدیریت شوید.");return;}
   if(!id){if(cb)cb(false,"شناسه رکورد معتبر نیست.");return;}
-  supaFetch(SUPA.url + "/rest/v1/" + table + "?id=eq." + encodeURIComponent(String(id)),
-    {method:"DELETE", headers:Object.assign({"Prefer":"return=minimal"}, supaHeaders())},
+  supaFetch(SUPA.url+"/rest/v1/"+table+"?id=eq."+encodeURIComponent(String(id)),
+    {method:"DELETE",headers:Object.assign({"Prefer":"return=representation"},supaHeaders())},
     function(fp){
       fp.then(function(r){
-        if(r.ok){if(cb)cb(true,"");return;}
-        supaErrBody(r,function(e){var msg="حذف آنلاین "+label+" ناموفق بود: "+supaFormatErr(r.status,e);if(cb)cb(false,msg);else toast(msg,"err");});
-      }).catch(function(e){var msg="خطای شبکه هنگام حذف "+label+": "+String(e.message||e);if(cb)cb(false,msg);else toast(msg,"err");});
+        if(!r.ok){supaErrBody(r,function(e){if(cb)cb(false,"حذف آنلاین "+label+" ناموفق بود: "+supaFormatErr(r.status,e));});return;}
+        r.json().then(function(rows){
+          var confirmed=Array.isArray(rows)&&rows.some(function(x){return String(x.id)===String(id);});
+          if(cb)cb(confirmed,confirmed?"":"سرور هیچ رکوردی با این شناسه برای حذف برنگرداند؛ حذف تأیید نشد.");
+        }).catch(function(){if(cb)cb(false,"پاسخ حذف سرور قابل خواندن نبود؛ حذف تأیید نشد.");});
+      }).catch(function(e){if(cb)cb(false,"خطای شبکه هنگام حذف "+label+": "+String(e.message||e));});
     });
 }
 function supaPush(cb){
@@ -4282,6 +4287,43 @@ function supaUploadImage(file,folder,cb){
   send(false);
 }
 
+/* Storage cleanup is conservative: scan every catalog image reference first.
+   If any read fails, keep the file rather than risk deleting a shared asset. */
+function supaStoragePathFromValue(value){
+  if(typeof value!=="string"||!value||value.indexOf("data:")===0)return "";
+  var marker="/storage/v1/object/public/clinic-media/",i=value.indexOf(marker);
+  if(i>=0){var raw=value.slice(i+marker.length).split("?")[0];try{return raw.split("/").map(function(p){return decodeURIComponent(p);}).join("/");}catch(e){return raw;}}
+  if(!/^https?:\/\//i.test(value)&&value.indexOf("/")>0&&/\.(jpe?g|png|webp)$/i.test(value))return value.replace(/^\/+|\/+$/g,"");
+  return "";
+}
+function supaCleanupStorageImage(value,cb){
+  var path=supaStoragePathFromValue(value);if(!path){if(cb)cb(true,"");return;}
+  var probes=[{table:"tara_banners",field:"img"},{table:"tara_specialists",field:"img"},{table:"tara_articles",field:"img"},{table:"tara_media",field:"thumbnail"},{table:"tara_service_images",field:"storage_path"}],index=0;
+  function scanNext(){
+    if(index>=probes.length){deleteObject();return;}
+    var p=probes[index++];
+    supaFetch(SUPA.url+"/rest/v1/"+p.table+"?select="+p.field,{},function(fp){
+      fp.then(function(r){
+        if(!r.ok){if(cb)cb(false,"فایل حفظ شد؛ بررسی ارجاع‌های "+p.table+" ممکن نبود (HTTP "+r.status+").");return;}
+        r.json().then(function(rows){
+          var used=Array.isArray(rows)&&rows.some(function(row){return supaStoragePathFromValue(row[p.field])===path;});
+          if(used){if(cb)cb(true,"فایل در رکورد دیگری استفاده می‌شود و حفظ شد.");return;}scanNext();
+        }).catch(function(){if(cb)cb(false,"فایل حفظ شد؛ پاسخ بررسی ارجاع‌ها قابل خواندن نبود.");});
+      }).catch(function(){if(cb)cb(false,"فایل حفظ شد؛ خطای شبکه هنگام بررسی ارجاع‌ها.");});
+    });
+  }
+  function deleteObject(){
+    var url=SUPA.url+"/storage/v1/object/clinic-media/"+path.split("/").map(encodeURIComponent).join("/");
+    supaFetch(url,{method:"DELETE"},function(fp){
+      fp.then(function(r){
+        if(r.ok||r.status===404){if(cb)cb(true,"");return;}
+        r.json().catch(function(){return {};}).then(function(e){if(cb)cb(false,"رکورد حذف شد اما فایل Storage حذف نشد (HTTP "+r.status+"): "+String(e.message||e.error||"سیاست DELETE باید بررسی شود."));});
+      }).catch(function(){if(cb)cb(false,"رکورد حذف شد اما ارتباط برای حذف فایل Storage برقرار نشد.");});
+    });
+  }
+  scanNext();
+}
+
 /* ---------- file → compressed dataURL ---------- */
 function fileToDataUrl(file, maxW, cb){
   if(!file || !/^image\//.test(file.type)){ cb(null); return; }
@@ -4471,10 +4513,13 @@ function admEditBanner(id){
 function admDelBanner(id){
   if(!confirm(T("spec_del_confirm"))) return;
   if(!bannerById(id))return;
+  var target=bannerById(id);if(!target)return;
   supaDeleteRecord("tara_banners",id,"بنر",function(ok,msg){
-    if(!ok){admStatus(msg||"حذف بنر در سرور ناموفق بود.",false);return;}
+    if(!ok){admStatus(msg||"حذف بنر در سرور تأیید نشد.",false);return;}
     DB.banners=DB.banners.filter(function(b){return b.id!==id;});
-    saveDB();renderBanners();admRenderBanners();toast(ADM.del_banner,"ok");
+    saveDB();renderBanners();admRenderBanners();
+    supaCleanupStorageImage(target.img,function(cleaned,detail){if(!cleaned)admStatus(detail,false);});
+    toast(ADM.del_banner,"ok");
   });
 }
 function admBannerForm(id){
@@ -4504,6 +4549,7 @@ function admBannerForm(id){
 }
 function admSaveBanner(){
   var f = ST.admForm; if(!f) return;
+  var oldImage=f.id&&bannerById(f.id)?bannerById(f.id).img:"", uploadedImage="";
   var t = $("#abT").value.trim(), te = $("#abTe").value.trim();
   var s = $("#abS").value.trim(), se = $("#abSe").value.trim();
   var c = $("#abC").value.trim(), ce = $("#abCe").value.trim();
@@ -4522,19 +4568,18 @@ function admSaveBanner(){
         fa:{t:t,s:s,cta:c}, en:{t:te,s:se,cta:ce} };
     }
     supaSyncRecord("tara_banners",savedBanner,"بنر",function(ok,msg){
-      if(!ok){admStatus("ذخیره بنر در Supabase انجام نشد: "+msg,false);return;}
+      if(!ok){if(uploadedImage)supaCleanupStorageImage(uploadedImage);admStatus("ذخیره بنر در Supabase تأیید نشد: "+msg,false);return;}
       var ix=DB.banners.findIndex(function(x){return x.id===savedBanner.id;});
       if(ix<0)DB.banners.push(savedBanner);else DB.banners[ix]=savedBanner;
-      saveDB();ST.admForm=null;renderBanners();admRenderBanners();toast("بنر در Supabase ذخیره شد","ok");
+      saveDB();ST.admForm=null;renderBanners();admRenderBanners();
+      if(oldImage&&oldImage!==savedBanner.img)supaCleanupStorageImage(oldImage);
+      toast("بنر در Supabase ذخیره شد","ok");
     });
   };
   if(url){ apply(url); return; }
   var file = $("#abImgFile").files[0];
   if(file){
-    fileToDataUrl(file, 1100, function(du){
-      if(!du){ admStatus(ADM.img_too_big,false); return; }
-      apply(du);
-    });
+    supaUploadImage(file,"banners",function(ok,res){if(!ok){admStatus("بارگذاری تصویر بنر ناموفق بود: "+res,false);return;}uploadedImage=res.url;apply(res.url);});
   } else apply(img);
 }
 /* ---- specialists tab ---- */
@@ -4563,9 +4608,11 @@ function admDelSpec(id){
   if(!confirm(T("spec_del_confirm"))) return;
   var target=specById(id);if(!target)return;
   supaDeleteRecord("tara_specialists",id,"متخصص",function(ok,msg){
-    if(!ok){admStatus(msg||"حذف متخصص در سرور ناموفق بود.",false);return;}
+    if(!ok){admStatus(msg||"حذف متخصص در سرور تأیید نشد.",false);return;}
     DB.specialists=DB.specialists.filter(function(sp){return sp.id!==id;});
-    saveDB();renderSpecs();admRenderSpecs();toast(ADM.del_spec,"ok");
+    saveDB();renderSpecs();admRenderSpecs();
+    supaCleanupStorageImage(target.img,function(cleaned,detail){if(!cleaned)admStatus(detail,false);});
+    toast(ADM.del_spec,"ok");
   });
 }
 function admSpecForm(id){
@@ -4598,6 +4645,7 @@ function admSpecForm(id){
 }
 function admSaveSpec(){
   var f = ST.admForm; if(!f) return;
+  var oldImage=f.id&&specById(f.id)?specById(f.id).img:"", uploadedImage="";
   var n = $("#asN").value.trim();
   var r = $("#asR").value.trim(), re = $("#asRe").value.trim();
   var b = $("#asB").value.trim(), be = $("#asBe").value.trim();
@@ -4637,19 +4685,18 @@ function admSaveSpec(){
       Object.keys(extra).forEach(function(k){ savedSpec[k]=extra[k]; });
     }
     supaSyncRecord("tara_specialists",savedSpec,"متخصص",function(ok,msg){
-      if(!ok){admStatus("ذخیره متخصص در Supabase انجام نشد: "+msg,false);return;}
+      if(!ok){if(uploadedImage)supaCleanupStorageImage(uploadedImage);admStatus("ذخیره متخصص در Supabase تأیید نشد: "+msg,false);return;}
       var ix=DB.specialists.findIndex(function(x){return x.id===savedSpec.id;});
       if(ix<0)DB.specialists.push(savedSpec);else DB.specialists[ix]=savedSpec;
-      saveDB();ST.admForm=null;renderSpecs();admRenderSpecs();toast("اطلاعات متخصص در Supabase ذخیره شد","ok");
+      saveDB();ST.admForm=null;renderSpecs();admRenderSpecs();
+      if(oldImage&&oldImage!==savedSpec.img)supaCleanupStorageImage(oldImage);
+      toast("اطلاعات متخصص در Supabase ذخیره شد","ok");
     });
   };
   if(url){ apply(url); return; }
   var file = $("#asImgFile").files[0];
   if(file){
-    fileToDataUrl(file, 320, function(du){
-      if(!du){ admStatus(ADM.img_too_big,false); return; }
-      apply(du);
-    });
+    supaUploadImage(file,"specialists",function(ok,res){if(!ok){admStatus("بارگذاری تصویر متخصص ناموفق بود: "+res,false);return;}uploadedImage=res.url;apply(res.url);});
   } else apply(f.img||"");
 }
 
@@ -4749,9 +4796,12 @@ function admNewMedia(){ST.admForm={type:"media",id:null,thumbnail:""};admRenderM
 function admEditMedia(id){var m=(DB.media||[]).find(function(x){return x.id===id;});if(!m)return;ST.admForm={type:"media",id:id,thumbnail:m.thumbnail||""};admRenderMedia();}
 function admDelMedia(id){
   if(!confirm("این رسانه حذف شود؟"))return;
+  var target=(DB.media||[]).find(function(m){return m.id===id;});if(!target)return;
   supaDeleteRecord("tara_media",id,"رسانه",function(ok,msg){
     if(!ok){admStatus(msg,false);return;}
-    DB.media=(DB.media||[]).filter(function(m){return m.id!==id;});saveDB();admRenderMedia();toast("رسانه از Supabase حذف شد","ok");
+    DB.media=(DB.media||[]).filter(function(m){return m.id!==id;});saveDB();admRenderMedia();
+    supaCleanupStorageImage(target.thumbnail,function(cleaned,detail){if(!cleaned)admStatus(detail,false);});
+    toast("رسانه از Supabase حذف شد","ok");
   });
 }
 function admMediaForm(id){
@@ -4810,11 +4860,14 @@ function admEditArticle(id){
 function admDelArticle(id){
   if(!confirm(T("spec_del_confirm"))) return;
   if(!artById(id))return;
+  var target=artById(id);if(!target)return;
   supaDeleteRecord("tara_articles",id,"مقاله",function(ok,msg){
-    if(!ok){admStatus(msg||"حذف مقاله در سرور ناموفق بود.",false);return;}
+    if(!ok){admStatus(msg||"حذف مقاله در سرور تأیید نشد.",false);return;}
     DB.articles=DB.articles.filter(function(a){return a.id!==id;});
     DB.meta=DB.meta||{};DB.meta.articlesInitialized=true;
-    saveDB();renderArticlesRow();renderFamilyPage();admRenderArticles();toast(ADM.art_del,"ok");
+    saveDB();renderArticlesRow();renderFamilyPage();admRenderArticles();
+    supaCleanupStorageImage(target.img,function(cleaned,detail){if(!cleaned)admStatus(detail,false);});
+    toast(ADM.art_del,"ok");
   });
 }
 function artBodyToText(body){
@@ -4867,6 +4920,7 @@ function admArticleForm(id){
 }
 function admSaveArticle(){
   var f = ST.admForm; if(!f) return;
+  var oldImage=f.id&&artById(f.id)?artById(f.id).img:"", uploadedImage="";
   var t = $("#aaT").value.trim(), te = $("#aaTe").value.trim() || t;
   var dsc = $("#aaD").value.trim(), dsce = $("#aaDe").value.trim() || dsc;
   var intro = $("#aaI").value.trim(), introE = $("#aaIe").value.trim() || intro;
@@ -4892,18 +4946,21 @@ function admSaveArticle(){
       status:savedArticle.status||"review",fa:savedArticle.fa||{},en:savedArticle.en||{}
     };
     supaSyncRecord("tara_articles",serverRow,"مقاله",function(ok,msg){
-      if(!ok){admStatus("ذخیره مقاله در Supabase انجام نشد: "+msg,false);return;}
+      if(!ok){if(uploadedImage)supaCleanupStorageImage(uploadedImage);admStatus("ذخیره مقاله در Supabase تأیید نشد: "+msg,false);return;}
       var ix=DB.articles.findIndex(function(x){return x.id===savedArticle.id;});
       if(ix<0)DB.articles.unshift(savedArticle);else DB.articles[ix]=savedArticle;
       DB.meta=DB.meta||{};DB.meta.articlesInitialized=true;
-      saveDB();ST.admForm=null;renderArticlesRow();renderFamilyPage();admRenderArticles();toast("مقاله در Supabase ذخیره شد","ok");
+      saveDB();ST.admForm=null;renderArticlesRow();renderFamilyPage();admRenderArticles();
+      if(oldImage&&oldImage!==savedArticle.img)supaCleanupStorageImage(oldImage);
+      toast("مقاله در Supabase ذخیره شد","ok");
     });
   };
   var url = $("#aaImgUrl").value.trim();
   if(url){ apply(url); return; }
   var file = $("#aaImgFile").files[0];
-  if(file){ fileToDataUrl(file, 900, function(du){ apply(du||f.img||""); }); }
-  else apply(f.img||"");
+  if(file){
+    supaUploadImage(file,"articles",function(ok,res){if(!ok){admStatus("بارگذاری تصویر مقاله ناموفق بود: "+res,false);return;}uploadedImage=res.url;apply(res.url);});
+  } else apply(f.img||"");
 }
 /* ---- reviews tab ---- */
 function admRenderReviews(){
