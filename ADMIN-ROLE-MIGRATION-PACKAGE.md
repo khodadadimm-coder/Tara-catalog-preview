@@ -1,16 +1,17 @@
 # SUPERSEDED — DO NOT EXECUTE
 
-This file is retained only as historical audit material.
+This file is retained only as historical material. Any previous SQL or permission proposal in this file is obsolete and must not be run.
 
-**The SQL and permission model below are obsolete. Do not run any statement in this file.**
+## Current approved direction
 
-The user has approved a different target architecture documented in `ADMIN-OWNERSHIP-AND-DEPUTY-ARCHITECTURE.md`:
-- Primary administrator is the sole owner with exclusive authority over deputy assignment, administrator roles, ownership transfer, recovery/security, and infrastructure settings.
-- Deputy administrator has full day-to-day CRUD, including specialists, services, banners, articles, media, service images, requests, and reviews, but cannot manage administrators or ownership.
-- Deputy is not equivalent to the old restricted `content_manager` role.
+The clinic will use **one administrator account**. During development it remains under the developer's current email. At final handover, the email on the same Supabase Auth user is changed to the clinic owner's verified email.
 
-The old proposal restricted deputy deletion, service-image operations, request management, and review moderation. It also used the legacy `content_manager` role and does not implement a protected primary-owner/deputy identity model. It must not be adapted piecemeal.
+No deputy administrator, second administrator account, `deputy_admin` role, owner/deputy registry, or deputy lifecycle RPC is part of the approved scope.
 
-No SQL in this file has been executed. No live Supabase policy, grant, function, profile, Auth user, Storage policy, bucket, or production record has been changed.
+## Database implications
 
-Before a new migration is drafted, establish an isolated test environment, take a fresh inventory of schemas/grants/RLS/functions/dependencies/Storage policies, and design the complete owner/deputy migration and rollback as a single reviewed package. See the authoritative architecture document.
+Changing the email on the same Supabase Auth user preserves the user's UUID. Therefore existing UID-bound RLS policies and profile relationships do not need to be rewritten solely to change the email.
+
+Any unrelated database/RLS hardening must be separately justified, reviewed, and tested in an isolated environment. No SQL in this historical file is authorized.
+
+No live Supabase schema, RLS, Storage policy, Auth user, profile, or production record has been changed by this plan.
