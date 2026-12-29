@@ -2044,7 +2044,7 @@ function supaLoadRole(cb){
 }
 var TARA_ROLE_CAPS={
   admin:{content_write:true,content_delete:true,reviews_write:true,reviews_delete:true,requests_read:true,requests_write:true,bulk_sync:true,media_upload:true,account_admin:true},
-  content_manager:{content_write:true,content_delete:true,reviews_write:true,reviews_delete:false,requests_read:false,requests_write:false,bulk_sync:false,media_upload:true,account_admin:false}
+  content_manager:{content_write:true,content_delete:true,reviews_write:true,reviews_delete:false,requests_read:true,requests_write:false,bulk_sync:false,media_upload:true,account_admin:false}
 };
 function taraCan(cap){
   if(!SUPA.token||!SUPA.roleReady)return false;
