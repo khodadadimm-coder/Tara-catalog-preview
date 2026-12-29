@@ -2043,8 +2043,12 @@ function supaLoadRole(cb){
     .catch(function(e){if(epoch!==SUPA_SESSION_EPOCH)return;SUPA.role="";SUPA.roleReady=false;SUPA.roleError="ارتباط برای بررسی نقش حساب برقرار نشد.";if(cb)cb(false,SUPA.roleError);});
 }
 var TARA_ROLE_CAPS={
+  /* دسترسی‌های مدیر اصلی با RLS فعلیِ جداول tara_* هم‌راستا هستند.
+     نقش content_manager در schema عمومی تعریف شده، اما سیاست‌های جداول کاتالوگ
+     فعلاً فقط UID مدیر اصلی را مجاز می‌کنند؛ تا زمان هم‌راستاسازی امن RLS،
+     هیچ عملیات نوشتن/خواندن مدیریتی برای این نقش در رابط کاربری فعال نمی‌شود. */
   admin:{content_write:true,content_delete:true,reviews_write:true,reviews_delete:true,requests_read:true,requests_write:true,bulk_sync:true,media_upload:true,account_admin:true},
-  content_manager:{content_write:true,content_delete:true,reviews_write:true,reviews_delete:false,requests_read:true,requests_write:false,bulk_sync:false,media_upload:true,account_admin:false}
+  content_manager:{content_write:false,content_delete:false,reviews_write:false,reviews_delete:false,requests_read:false,requests_write:false,bulk_sync:false,media_upload:false,account_admin:false}
 };
 function taraCan(cap){
   if(!SUPA.token||!SUPA.roleReady)return false;
