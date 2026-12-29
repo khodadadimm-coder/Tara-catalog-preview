@@ -1,3 +1,7 @@
+> **Current status notice (2026-12-29):** This is a historical read-only audit snapshot. Its legacy `admin/content_manager` framing and any permission assumptions are superseded by `ADMIN-OWNERSHIP-AND-DEPUTY-ARCHITECTURE.md` and the current `ADMIN-PREVIEW-SOURCE-GAP-REGISTER.md`. The user has approved a primary-owner + full-operational-deputy model. Do not use this historical report or the superseded migration package as the final permission specification. No live Supabase changes are authorized.
+
+---
+
 # Tara Admin Role Security Audit — Read-only Report
 
 **Date:** 2026-12-29  
