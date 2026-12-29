@@ -171,3 +171,62 @@ The following changes were committed only to `tara-admin-hardening-phase2`. No S
 - No Storage object deletion/replacement cleanup was introduced. Existing uploads can still leave old objects behind; safe reference-aware cleanup remains a separate design/test item.
 - No GitHub Actions CI result or browser end-to-end test has been established by this change. The source was re-fetched from GitHub and the changed sections were inspected, but a full browser test and JavaScript syntax validation remain outstanding.
 - The next verification should test server-confirmed create/update/delete with the primary admin, confirm that failed requests leave local records unchanged, then test direct REST/Storage denial cases in an approved safe fixture before any deputy account or shared-project policy migration.
+
+
+## 7. Follow-up verification — 2026-12-29 (supersedes earlier Storage notes)
+
+**Verified branch head:** `8356bf53005407e98860146d201236fa7994f870`
+
+The earlier sections above describe an earlier audit snapshot. The following follow-up supersedes any earlier statement that the current Preview source has no Storage deletion helper.
+
+### Preview Storage deletion path
+
+- The current `supaCleanupStorageImage()` scans exact references in `tara_banners.img`, `tara_specialists.img`, `tara_articles.img`, `tara_media.thumbnail`, `tara_service_images.storage_path`, and `tara_services.imgs`.
+- It uses `limit=1` for each candidate/reference probe and preserves the file if any probe fails or finds a reference.
+- After all reference probes pass, it sends a direct `DELETE` request to `/storage/v1/object/clinic-media/{path}`.
+- The current source was inspected at the verified branch head. Its inline JavaScript passed a static syntax parse. This is not a browser or live Storage test.
+
+### Exact Storage operation and narrow policy design
+
+The Supabase Storage route registry identifies the direct single-object DELETE route as `storage.object.delete`. This is distinct from the SDK `remove()` operation, which uses `storage.object.delete_many`. The current Preview code uses the direct single-object route, so the matching operation-specific SELECT visibility policy must target `storage.object.delete`.
+
+The current `storage.objects` policy inventory contains authenticated INSERT, UPDATE, and DELETE policies for `clinic-media`, each limited to `is_admin() OR has_role('content_manager')`. There is no SELECT policy.
+
+**Proposed SQL only — not executed:**
+
+```sql
+create policy "Clinic media manager delete visibility"
+on storage.objects
+for select
+to authenticated
+using (
+  bucket_id = 'clinic-media'
+  and storage.allow_only_operation('storage.object.delete')
+  and (is_admin() or has_role('content_manager'))
+);
+```
+
+This proposal is intended to make SELECT visible only during the exact single-object delete operation, while preserving the existing DELETE policy as the actual deletion authorization. It does not grant object listing, authenticated download, signed URL creation, or general SELECT. It must remain unexecuted until the user separately approves a reviewed migration and rollback plan. Supabase documents operation-specific matching through `storage.allow_only_operation()`; the official Storage route registry distinguishes `storage.object.delete` from `storage.object.delete_many`.
+
+### Role helper functions and security warnings — rechecked
+
+- `public.current_user_role()`, `public.has_role(text)`, and `public.is_admin()` are owned by `postgres`, declared `SECURITY DEFINER`, and set an empty `search_path`.
+- Their current ACL output grants execution to `authenticated` and the owner; no `anon` or `PUBLIC` execute grant was shown.
+- Their bodies use `auth.uid()` to look up only the caller's own active profile. `has_role(text)` tests whether that caller has the requested role; `is_admin()` delegates to that check.
+- These helpers are referenced by existing RLS policies on profiles, operational tables, service images, and Storage. Do not revoke authenticated EXECUTE or convert them to invoker blindly; doing so could break existing policy evaluation.
+- Supabase's security advisor still reports the three authenticated SECURITY DEFINER warnings. In this design, they are used as RLS helper functions and their bodies are scoped to the calling UID; the warnings should be documented and revisited if the function bodies, grants, or exposure change.
+
+### Current content RLS — rechecked
+
+The current policies on `tara_articles`, `tara_banners`, `tara_clinic_content`, `tara_media`, `tara_requests`, `tara_reviews`, `tara_services`, and `tara_specialists` still use the existing primary administrator UID for authenticated management. Public SELECT policies remain separately scoped to public/published/approved content. `tara_service_images` management uses `is_admin()`. The deputy role is not yet granted these content-table management permissions by the current policy set.
+
+### Auth advisory and Preview comparison
+
+- Supabase still reports leaked-password protection as disabled. No Auth setting was changed.
+- Current branch head is `8356bf53005407e98860146d201236fa7994f870`; static parsing found one inline script and no syntax errors.
+- The branch compares as 33 commits ahead of `main`, zero behind. The compare lists `index.html`, `ADMIN-ROLE-AUDIT-REPORT.md`, and `ADMIN-ROLE-HARDENING-PLAN.md` as differing files. The `main` base commit remains `ab43f1d981a3827f6c3b993e85eedc41e3e1cef6`.
+- No browser end-to-end test, live Storage deletion test, live CRUD test, SQL migration, policy change, Auth setting change, or deputy-account creation was performed.
+
+### Current decision
+
+Continue Preview-only preparation. Do not create the deputy account or change shared Supabase policies/Auth settings until the complete role migration, rollback, and safe end-to-end verification environment are approved.
