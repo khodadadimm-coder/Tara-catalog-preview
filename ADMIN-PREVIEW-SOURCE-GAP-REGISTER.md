@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-30
 **Branch:** `tara-admin-hardening-phase2`
-**Authoritative design:** `ADMIN-OWNERSHIP-AND-DEPUTY-ARCHITECTURE.md`
+**Authoritative design:** `ADMIN-ACCOUNT-HANDOVER-ARCHITECTURE.md`
 **Status:** Source inspection and Preview-only support guidance. No live Supabase changes.
 
 ## 1. User's confirmed target
