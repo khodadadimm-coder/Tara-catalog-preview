@@ -4287,8 +4287,9 @@ function supaUploadImage(file,folder,cb){
   send(false);
 }
 
-/* Storage cleanup is conservative: scan every catalog image reference first.
-   If any read fails, keep the file rather than risk deleting a shared asset. */
+/* Storage cleanup is conservative: exact-match every known image reference first.
+   Queries use limit=1 so shared references beyond PostgREST's default row cap are not missed.
+   If any query fails, keep the file rather than risk deleting a shared asset. */
 function supaStoragePathFromValue(value){
   if(typeof value!=="string"||!value||value.indexOf("data:")===0)return "";
   var marker="/storage/v1/object/public/clinic-media/",i=value.indexOf(marker);
@@ -4298,16 +4299,27 @@ function supaStoragePathFromValue(value){
 }
 function supaCleanupStorageImage(value,cb){
   var path=supaStoragePathFromValue(value);if(!path){if(cb)cb(true,"");return;}
-  var probes=[{table:"tara_banners",field:"img"},{table:"tara_specialists",field:"img"},{table:"tara_articles",field:"img"},{table:"tara_media",field:"thumbnail"},{table:"tara_service_images",field:"storage_path"}],index=0;
+  var candidates=[String(value),path,supaStoragePublicUrl(path)].filter(function(v,i,a){return !!v&&a.indexOf(v)===i;});
+  var probes=[
+    {table:"tara_banners",field:"img"},
+    {table:"tara_specialists",field:"img"},
+    {table:"tara_articles",field:"img"},
+    {table:"tara_media",field:"thumbnail"},
+    {table:"tara_service_images",field:"storage_path"},
+    {table:"tara_services",field:"imgs",array:true}
+  ],index=0,candidateIndex=0;
   function scanNext(){
     if(index>=probes.length){deleteObject();return;}
-    var p=probes[index++];
-    supaFetch(SUPA.url+"/rest/v1/"+p.table+"?select="+p.field,{},function(fp){
+    var p=probes[index],candidate=candidates[candidateIndex++];
+    if(!candidate){index++;candidateIndex=0;scanNext();return;}
+    var filter=p.array?"cs.{"+candidate+"}":"eq."+candidate;
+    var query="?select=id&"+p.field+"="+encodeURIComponent(filter)+"&limit=1";
+    supaFetch(SUPA.url+"/rest/v1/"+p.table+query,{},function(fp){
       fp.then(function(r){
         if(!r.ok){if(cb)cb(false,"فایل حفظ شد؛ بررسی ارجاع‌های "+p.table+" ممکن نبود (HTTP "+r.status+").");return;}
         r.json().then(function(rows){
-          var used=Array.isArray(rows)&&rows.some(function(row){return supaStoragePathFromValue(row[p.field])===path;});
-          if(used){if(cb)cb(true,"فایل در رکورد دیگری استفاده می‌شود و حفظ شد.");return;}scanNext();
+          if(Array.isArray(rows)&&rows.length){if(cb)cb(true,"فایل در رکورد دیگری استفاده می‌شود و حفظ شد.");return;}
+          scanNext();
         }).catch(function(){if(cb)cb(false,"فایل حفظ شد؛ پاسخ بررسی ارجاع‌ها قابل خواندن نبود.");});
       }).catch(function(){if(cb)cb(false,"فایل حفظ شد؛ خطای شبکه هنگام بررسی ارجاع‌ها.");});
     });
