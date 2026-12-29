@@ -1,48 +1,78 @@
 # Preview Source Gap Register — Owner / Deputy Delivery
 
-**Date:** 2026-12-29
-**Branch:** `tara-admin-hardening-phase2`
-**Scope:** Read-only inspection of current `index.html`; no code or live data changed by this review.
+**Date:** 2026-12-29  
+**Branch:** `tara-admin-hardening-phase2`  
+**Source reviewed:** `index.html` at the current Preview branch head  
+**Status:** Source inspection completed; implementation remains gated by server-side authorization design. No production or Supabase changes were made.
 
-## Current implementation observed
+## 1. Confirmed source findings
 
-1. **Identity loading:** `supaLoadRole()` accepts only active `profiles.role` values `admin` and `content_manager`. It does not read a protected primary-owner/deputy assignment.
-2. **Capabilities:** `TARA_ROLE_CAPS` currently enables all listed capabilities for `admin`, while every listed capability for `content_manager` is false. This is a deliberate fail-closed temporary state, not the approved final role model.
-3. **Admin-only data area:** `account_admin` gates the Data tab, including Supabase configuration and pull/push controls. This must remain owner-only, but the tab is not yet a proper administrator lifecycle interface.
-4. **No administrator lifecycle UI:** no complete invite/provision, revoke/disable, deputy replacement, or ownership-transfer workflow was identified in the inspected sections.
-5. **Catalog CRUD:** generic `supaSyncRecord` has an explicit table allowlist and capability check. `supaDeleteRecord` has a narrower allowlist. Banner, specialist, article, service, media, and service-image flows exist in varying degrees; each handler still needs a complete owner/deputy audit and direct server-side test.
-6. **Reviews:** the current UI supports add, approval toggle, and delete through `tara_reviews`; the current helper requires the relevant capability. Under the approved architecture these are deputy operational actions too.
-7. **Requests:** the current UI renders request details and has export controls, but no per-request edit/follow-up/delete UI was identified. `supaPushReqs()` upserts by `code` and uses `on_conflict=code`. The table has no generic `id` field, so the existing generic delete helper cannot be reused. Verify the database unique constraint on `code` before implementing safe per-request update/delete.
-8. **Exports:** both Excel and CSV handlers currently require `account_admin`. The approved model gives the deputy operational access to requests; decide the exact export action in the final handler audit and guard it as an operational capability, not owner administration.
-9. **Storage:** upload is capability-gated and creates a new object with `x-upsert:false`; cleanup scans references across known tables and preserves the file if a scan fails. This client-side scan is defense-in-depth only. The final server policies must allow the deputy's required upload/update/delete operations without exposing private assets.
-10. **Data integrity:** service-image metadata and service rows are separate REST requests with compensating cleanup. This is not a database transaction. Do not claim atomic multi-record CRUD until the flow is moved to a safe transactional/RPC design or equivalent server-side compensation is tested.
+| Area | Current source location | Observed behavior | Required outcome |
+|---|---:|---|---|
+| Identity / role | `supaLoadRole()`, ~2025 | Reads active `profiles.role`; accepts only `admin` and `content_manager`. It does not verify a protected owner/deputy assignment. | Verify Auth UID, active profile, and protected owner/deputy registry on login, restored session, and token refresh. |
+| Capability map | `TARA_ROLE_CAPS`, ~2045 | `admin` receives all listed capabilities; `content_manager` receives none. | Replace with explicit owner and deputy capabilities only after matching RLS/Storage policies exist. |
+| Tab visibility | `taraApplyRoleUI()`, ~2063 | Requests tab depends on `requests_read`; Data tab depends on `account_admin`. | Keep infrastructure/settings owner-only; expose all approved operational tabs to deputy. |
+| Generic upsert | `supaSyncRecord()`, ~2431 | Allowlist includes `tara_requests`, but function requires `row.id` and uses `on_conflict=id`. | Keep requests out of generic ID-based path. |
+| Generic delete | `supaDeleteRecord()`, ~2451 | Requests are not in its delete allowlist; deletion filters by `id`. | Add a dedicated request mutation path keyed by a verified unique `code`, not by `id`. |
+| Bulk sync | `supaPush()`, ~2470 | Rewrites/upserts multiple tables from local state; currently owner-only. | Keep disabled for deputy until all table allowlists, conflict keys, partial-failure semantics, and data-loss behavior are proven. |
+| Request list | `admRenderReqs()`, ~5075 | Displays local request rows and a bulk-push control; no per-request edit, follow-up, or delete UI exists. | Add operational request management after stable key and RLS are verified. |
+| Request export | `exportReqsXls/Csv()`, ~5100 | Restricted to `account_admin`. | Move to a shared operational capability for owner and deputy, with privacy-aware access. |
+| Request sync | `supaPushReqs()`, ~5116 | Uses `on_conflict=code` and bulk upsert; no individual CRUD or response-row verification. | Verify a database UNIQUE constraint on `code`; implement individual updates/deletes and verify returned rows. |
+| Data / connection tab | `admRenderData()` and handlers, ~5130 onward | Contains Supabase URL/key configuration, Auth login/logout, pull/push, exports, and local reset. | Separate owner-only system controls from deputy operational exports; do not expose project configuration to deputy. |
+| Clinic content save | `admSaveClinic()`, ~5060 | Updates local state and calls `saveDB()` before online confirmation. | Use candidate state; commit visible/persisted success only after confirmed server response, while reporting offline-local mode accurately. |
+| Storage cleanup | `supaCleanupStorageImage()`, ~4300 | Performs client-side reference scans then direct object DELETE. | Keep conservative UI behavior, but enforce object permissions and reference safety server-side; client scans are not an authorization boundary. |
+| Service images | `admServiceForm()`, `admDeleteServiceImage()`, ~4720–4810 | Metadata and service record operations are separate requests with compensating cleanup. | Test rollback and make related changes transactional/server-coordinated before claiming atomicity. |
 
-## Required implementation changes (Preview only)
+Line numbers are approximate and may shift as the source is edited; function names are the stable references.
 
-### Identity and roles
-- Replace the provisional `admin/content_manager` model with the protected owner/deputy identity contract in `ADMIN-OWNERSHIP-AND-DEPUTY-ARCHITECTURE.md`.
-- Read and validate active profile plus protected owner/deputy assignment on login, restored session, and token refresh.
-- Keep the PIN as a local lock only.
-- Fail closed if profile, assignment, or server verification is missing, inactive, inconsistent, or unavailable.
+## 2. Important data-model constraints
 
-### Owner-only administrator management
-- Add a dedicated owner-only interface for inviting/provisioning one deputy, revoking/replacing the deputy, and initiating controlled ownership transfer.
-- Perform Auth Admin API operations only in a protected backend/Edge Function; never in browser code.
-- Require fresh owner verification and explicit confirmation for destructive or transfer actions.
-- Do not expose Supabase project credentials, role editing, or ownership records to the deputy.
+- `tara_requests` has no generic `id` column. The application reads fields such as `code,name,phone,service,service_id,shift,note,ts`.
+- Existing code uses `on_conflict=code`; this alone is not proof of a database UNIQUE constraint. Confirm the constraint in a fresh read-only schema inventory before adding individual request update/delete.
+- Do not use `supaSyncRecord()` or `supaDeleteRecord()` for requests.
+- The current client role map is not the final authority. The existing live RLS policies are tied to the historical primary-admin UID and do not yet implement the approved deputy role.
+- A UI capability change before matching server policies would be misleading and could leave partial or inconsistent behavior. Therefore the source must remain fail-closed until the backend contract is ready.
 
-### Deputy daily operations
-- Enable the deputy for all approved operational catalog CRUD, service images, media, reviews, and request follow-up.
-- Add request edit/delete only after confirming a stable unique key. Prefer `code` only if a live read-only schema inventory confirms a unique constraint.
-- Move request export behind an operational capability shared by owner and deputy.
-- Keep bulk sync disabled for the deputy until the entire table allowlist and failure semantics are proven safe.
+## 3. Required implementation order
 
-### Server boundary and tests
-- Implement matching RLS and Storage policies only after a safe isolated database exists.
-- Test allowed and denied operations using direct REST/Storage calls for owner, deputy, inactive user, missing profile, and unauthenticated user.
-- Test file-reference cleanup and service-image metadata consistency.
-- Do not use real clinic records as test fixtures.
+### A. Server authorization contract — first
+1. Finalize the protected singleton owner/deputy registry and role constraint transition.
+2. Define narrowly scoped security-definer helpers for primary owner and deputy; retain compatibility with existing functions until all policy dependencies are mapped.
+3. Define RLS for every operational table so owner and deputy receive the agreed CRUD, while only owner can manage profiles, roles, owner/deputy assignment, and security settings.
+4. Define Storage INSERT/UPDATE/DELETE permissions for the approved public asset folders; preserve intentional public-read behavior.
+5. Define protected server-side operations for deputy invitation/provisioning, revocation/replacement, and ownership transfer. Auth Admin API calls must live in an Edge Function or trusted backend; never put service-role credentials in browser code.
+6. Include a complete rollback and explicit preflight/postflight checks.
 
-## Current disposition
+### B. Preview panel — after the contract is fixed
+1. Replace the provisional `admin/content_manager` role model with explicit `primary_owner` and `deputy_admin` identity states.
+2. Add a dedicated owner-only administrator area for inviting, revoking/replacing the deputy, and initiating ownership transfer.
+3. Give deputy full daily CRUD for specialists, services, banners, articles, clinic content, media, service images, requests, and reviews.
+4. Make request management use the verified unique `code` key, with per-record response verification.
+5. Give both roles operational request exports; keep connection settings, Auth administration, data reset, owner/deputy management, and infrastructure controls owner-only.
+6. Preserve current catalog design, content, responsive navigation, and media layout.
+7. For every mutation, wait for the server response before applying persisted local state or displaying online success.
 
-The existing Preview is not yet the approved owner/deputy implementation and is not production-ready for deputy access. The current fail-closed behavior is safer than granting a deputy from client-side code before server policy alignment. Continue on the Preview branch only; no Supabase SQL, Auth user, profile, RLS, Storage policy, or production record has been changed.
+### C. Isolated verification — before any shared database migration
+1. Establish an isolated local or separately approved test database.
+2. Test migration and rollback.
+3. Test allowed and denied REST/Storage operations for owner, deputy, inactive user, missing profile, and unauthenticated user.
+4. Test deputy invitation/revocation, owner transfer, request CRUD, Storage reference cleanup, and service-image failure recovery.
+5. Use synthetic fixtures only; never use real clinic records as test data.
+
+## 4. Explicit release blockers
+
+- The current Preview source does not yet implement the approved owner/deputy model.
+- No owner/deputy management UI or protected Auth Admin backend exists.
+- Request edit/delete is absent; the uniqueness of `tara_requests.code` must be confirmed before implementing it.
+- Existing RLS/Storage policies are not aligned with deputy permissions.
+- No isolated Supabase test environment is available in the current setup; Docker/Supabase CLI are not installed.
+- No browser end-to-end or direct REST/Storage authorization tests have been completed.
+
+## 5. Safety and delivery status
+
+- Continue only on `tara-admin-hardening-phase2` in `Tara-catalog-preview`.
+- Do not modify `main`, the published catalog, or live Supabase.
+- Do not create real Auth users, profiles, or test records.
+- Do not run the superseded SQL package.
+- Do not grant deputy access in the client before matching RLS/Storage enforcement is ready.
+- If an isolated database remains unavailable, complete Preview code and the reviewed migration package, but mark activation and production readiness as blocked.
