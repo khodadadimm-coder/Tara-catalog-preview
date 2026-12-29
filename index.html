@@ -2153,8 +2153,33 @@ function supaRefresh(cb){
     .catch(function(){ return {ok:false,network:true}; })
     .then(function(result){
       if(epoch!==SUPA_SESSION_EPOCH) return;
-      SUPA_REFRESH_PROMISE=null;
-      supaNotifyRefresh(!!result.ok,result);
+      function finishRefresh(ok,info){
+        if(epoch!==SUPA_SESSION_EPOCH) return;
+        SUPA_REFRESH_PROMISE=null;
+        supaNotifyRefresh(!!ok,info||result);
+      }
+      if(!result.ok){finishRefresh(false,result);return;}
+      /* پس از هر refresh، هویت و نقش دوباره از سرور بررسی می‌شوند؛ نقش قدیمی در حافظه مجوز دائمی نیست. */
+      supaWhoami(function(w){
+        if(epoch!==SUPA_SESSION_EPOCH)return;
+        if(!w.ok){
+          supaClearSession(true);
+          finishRefresh(false,{invalid:true,reason:"session_verification_failed"});
+          return;
+        }
+        SUPA.uid=w.uid||"";
+        if(w.email)SUPA.user=w.email;
+        supaLoadRole(function(roleOk,roleInfo){
+          if(epoch!==SUPA_SESSION_EPOCH)return;
+          if(!roleOk){
+            supaClearSession(true);
+            finishRefresh(false,{invalid:true,reason:"role_verification_failed",message:roleInfo||""});
+            return;
+          }
+          supaSaveSession();
+          finishRefresh(true,result);
+        });
+      });
     });
 }
 function supaRequestOptions(opts){
@@ -4378,6 +4403,11 @@ function showAdmPanel(){
   admTab(ST.admTab);
 }
 function admTab(t){
+  /* PIN محلی به‌تنهایی مجوز مشاهده درخواست‌های خانواده‌ها نیست. */
+  if(t==="reqs"&&!taraCan("requests_read")){
+    toast("برای مشاهده درخواست‌های خانواده‌ها، نشست معتبر با نقش مدیریتی فعال لازم است.","err");
+    t="banners";
+  }
   ST.admTab = t;
   ST.admForm = null;
   $$("#admTabs .adm-tab").forEach(function(b){ b.classList.toggle("active", b.getAttribute("data-tab")===t); });
@@ -4940,6 +4970,10 @@ function admSaveClinic(){
 }
 /* ---- requests tab ---- */
 function admRenderReqs(){
+  if(!taraCan("requests_read")){
+    $("#admBody").innerHTML='<div class="adm-status show err">دسترسی به درخواست‌های خانواده‌ها برای این نشست تأیید نشده است.</div>';
+    return;
+  }
   var list = getReqs();
   var html = '<div class="adm-status" id="admStatusBox"></div>';
   html += '<div class="adm-note">'+ADM.reqs_hint+'</div>';
