@@ -2423,6 +2423,8 @@ function supaClinicContentRow(){
 /* همگام‌سازی CRUD تک‌ردیفی: هر تغییر فقط همان رکورد را در Supabase ثبت می‌کند.
    حذف نیز با شناسه‌ی همان رکورد انجام می‌شود؛ هرگز جدول کامل را خالی/بازنویسی نمی‌کنیم. */
 function supaSyncRecord(table, row, label, cb){
+  var allowedTables=["tara_banners","tara_specialists","tara_articles","tara_media","tara_reviews","tara_services","tara_service_images","tara_requests"];
+  if(allowedTables.indexOf(table)<0){if(cb)cb(false,"جدول برای عملیات ویرایش مجاز نیست.");else toast("جدول برای عملیات ویرایش مجاز نیست.","err");return;}
   var cap=(table==="tara_reviews")?"reviews_write":(table==="tara_requests")?"requests_write":"content_write";
   if(!taraCan(cap)){taraRoleDenied(cb,"این حساب برای ذخیره آنلاین "+label+" مجوز ندارد یا نقش آن هنوز تأیید نشده است.");return;}
   if(!SUPA.ok){ if(cb) cb(false,"اتصال Supabase تنظیم نشده است."); return; }
@@ -2439,7 +2441,9 @@ function supaSyncRecord(table, row, label, cb){
     });
 }
 function supaDeleteRecord(table, id, label, cb){
-  var cap=(table==="tara_reviews")?"reviews_delete":(table==="tara_requests")?"requests_write":"content_delete";
+  var allowedTables=["tara_banners","tara_specialists","tara_articles","tara_media","tara_reviews"];
+  if(allowedTables.indexOf(table)<0){if(cb)cb(false,"حذف برای این جدول از مسیر عمومی مجاز نیست.");else toast("حذف برای این جدول از مسیر عمومی مجاز نیست.","err");return;}
+  var cap=(table==="tara_reviews")?"reviews_delete":"content_delete";
   if(!taraCan(cap)){taraRoleDenied(cb,"این حساب برای حذف آنلاین "+label+" مجوز ندارد یا نقش آن هنوز تأیید نشده است.");return;}
   if(!SUPA.ok){if(cb)cb(false,"اتصال Supabase تنظیم نشده است.");return;}
   if(!SUPA.token){var noAuth="برای حذف آنلاین ابتدا وارد پنل مدیریت شوید.";if(cb)cb(false,noAuth);else toast(noAuth,"err");return;}
@@ -4403,6 +4407,10 @@ function admTab(t){
     toast("برای مشاهده درخواست‌های خانواده‌ها، نشست معتبر با نقش مدیریتی فعال لازم است.","err");
     t="banners";
   }
+  if(t==="data"&&!taraCan("account_admin")){
+    toast("بخش داده‌ها و تنظیمات اتصال فقط برای مدیر اصلی فعال است.","err");
+    t="banners";
+  }
   ST.admTab = t;
   ST.admForm = null;
   $$("#admTabs .adm-tab").forEach(function(b){ b.classList.toggle("active", b.getAttribute("data-tab")===t); });
@@ -4508,7 +4516,12 @@ function admSaveBanner(){
         fa:{t:t,s:s,cta:c}, en:{t:te,s:se,cta:ce} };
       DB.banners.push(savedBanner);
     }
-    saveDB(); supaSyncRecord("tara_banners",savedBanner,"بنر"); ST.admForm=null; renderBanners(); admRenderBanners(); toast(ADM.saved,"ok");
+    supaSyncRecord("tara_banners",savedBanner,"بنر",function(ok,msg){
+      if(!ok){admStatus("ذخیره بنر در Supabase انجام نشد: "+msg,false);return;}
+      var ix=DB.banners.findIndex(function(x){return x.id===savedBanner.id;});
+      if(ix<0)DB.banners.push(savedBanner);else DB.banners[ix]=savedBanner;
+      saveDB();ST.admForm=null;renderBanners();admRenderBanners();toast("بنر در Supabase ذخیره شد","ok");
+    });
   };
   if(url){ apply(url); return; }
   var file = $("#abImgFile").files[0];
@@ -4619,7 +4632,12 @@ function admSaveSpec(){
       Object.keys(extra).forEach(function(k){ np[k]=extra[k]; });
       DB.specialists.push(np); savedSpec=np;
     }
-    saveDB(); supaSyncRecord("tara_specialists",savedSpec,"متخصص"); ST.admForm=null; renderSpecs(); admRenderSpecs(); toast(ADM.saved,"ok");
+    supaSyncRecord("tara_specialists",savedSpec,"متخصص",function(ok,msg){
+      if(!ok){admStatus("ذخیره متخصص در Supabase انجام نشد: "+msg,false);return;}
+      var ix=DB.specialists.findIndex(function(x){return x.id===savedSpec.id;});
+      if(ix<0)DB.specialists.push(savedSpec);else DB.specialists[ix]=savedSpec;
+      saveDB();ST.admForm=null;renderSpecs();admRenderSpecs();toast("اطلاعات متخصص در Supabase ذخیره شد","ok");
+    });
   };
   if(url){ apply(url); return; }
   var file = $("#asImgFile").files[0];
@@ -4867,10 +4885,17 @@ function admSaveArticle(){
     }
     DB.meta = DB.meta || {};
     DB.meta.articlesInitialized = true;
-    saveDB(); supaSyncRecord("tara_articles",{
+    var serverRow={
       id:savedArticle.id,cat:savedArticle.cat||"",content_type:savedArticle.content_type||savedArticle.kind||"articles",img:savedArticle.img||"",date:savedArticle.date||"",
       status:savedArticle.status||"review",fa:savedArticle.fa||{},en:savedArticle.en||{}
-    },"مقاله"); ST.admForm=null; renderArticlesRow(); renderFamilyPage(); admRenderArticles(); toast(ADM.saved,"ok");
+    };
+    supaSyncRecord("tara_articles",serverRow,"مقاله",function(ok,msg){
+      if(!ok){admStatus("ذخیره مقاله در Supabase انجام نشد: "+msg,false);return;}
+      var ix=DB.articles.findIndex(function(x){return x.id===savedArticle.id;});
+      if(ix<0)DB.articles.unshift(savedArticle);else DB.articles[ix]=savedArticle;
+      DB.meta=DB.meta||{};DB.meta.articlesInitialized=true;
+      saveDB();ST.admForm=null;renderArticlesRow();renderFamilyPage();admRenderArticles();toast("مقاله در Supabase ذخیره شد","ok");
+    });
   };
   var url = $("#aaImgUrl").value.trim();
   if(url){ apply(url); return; }
@@ -4973,8 +4998,7 @@ function admRenderReqs(){
   var html = '<div class="adm-status" id="admStatusBox"></div>';
   html += '<div class="adm-note">'+ADM.reqs_hint+'</div>';
   html += '<div class="export-btns" style="margin-bottom:12px">'+
-    '<button class="btn btn-soft sm" onclick="exportReqsXls()">'+ADM.exp_reqs_xls+'</button>'+
-    '<button class="btn btn-outline sm" onclick="exportReqsCsv()">'+ADM.exp_csv+'</button>'+
+    (taraCan("account_admin")?'<button class="btn btn-soft sm" onclick="exportReqsXls()">'+ADM.exp_reqs_xls+'</button><button class="btn btn-outline sm" onclick="exportReqsCsv()">'+ADM.exp_csv+'</button>':'<span class="adm-note">خروجی‌گرفتن از اطلاعات درخواست‌ها فقط برای مدیر اصلی مجاز است.</span>')+
     (taraCan("requests_write")?'<button class="btn btn-outline sm" onclick="supaPushReqs()">'+ADM.supa_push_reqs+'</button>':'')+'</div>';
   if(!list.length) html += '<div class="empty-state" style="padding:26px"><div class="e">📭</div><p>'+ADM.no_reqs+'</p></div>';
   else html += list.map(function(r){
@@ -4985,10 +5009,12 @@ function admRenderReqs(){
   $("#admBody").innerHTML = html;
 }
 function exportReqsXls(){
+  if(!taraCan("account_admin")){taraRoleDenied(null,"خروجی درخواست‌های خانواده‌ها فقط برای مدیر اصلی مجاز است.");return;}
   var rows = getReqs().map(function(r){ return [r.code, r.name, r.phone, r.service, r.shift, r.note, dtStr(r.ts)]; });
   exportXls("tara-requests", ["کد","نام","تلفن","خدمت","بازه","توضیحات","تاریخ"], rows);
 }
 function exportReqsCsv(){ 
+  if(!taraCan("account_admin")){taraRoleDenied(null,"خروجی درخواست‌های خانواده‌ها فقط برای مدیر اصلی مجاز است.");return;}
   var rows = getReqs().map(function(r){ return [r.code, r.name, r.phone, r.service, r.shift, r.note, dtStr(r.ts)]; });
   exportCsv("tara-requests", ["کد","نام","تلفن","خدمت","بازه","توضیحات","تاریخ"], rows);
 }
@@ -5017,14 +5043,14 @@ function admRenderData(){
     '<button class="btn btn-outline sm" onclick="admSupaLogout()">'+ADM.supa_logout+'</button></div>'+
     '<div class="adm-note" style="margin-top:10px;margin-bottom:0">نوشتن در جدول‌های Supabase فقط برای کاربر احرازهویت‌شده مجاز است (RLS). رمز عبور ذخیره نمی‌شود؛ فقط توکن نشست.</div></div>';
   html += '<div class="adm-card"><h4>📊 خروجی Excel / CSV</h4><div class="export-btns">'+
-    '<button class="btn btn-soft sm" onclick="exportReqsXls()">'+ADM.exp_reqs_xls+'</button>'+
     '<button class="btn btn-soft sm" onclick="exportSvcXls()">'+ADM.exp_svc_xls+'</button>'+
     '<button class="btn btn-soft sm" onclick="exportSpecXls()">'+ADM.exp_spec_xls+'</button>'+
     '<button class="btn btn-soft sm" onclick="exportBannerXls()">'+ADM.exp_banners_xls+'</button>'+
     '<button class="btn btn-soft sm" onclick="exportArtXls()">'+ADM.exp_art_xls+'</button>'+
-    '<button class="btn btn-soft sm" onclick="exportRevXls()">'+ADM.exp_rev_xls+'</button></div>'+
+    '<button class="btn btn-soft sm" onclick="exportRevXls()">'+ADM.exp_rev_xls+'</button>'+
+    (taraCan("account_admin")?'<button class="btn btn-soft sm" onclick="exportReqsXls()">'+ADM.exp_reqs_xls+'</button>':'')+'</div>'+
     '<div class="adm-note" style="margin-top:10px;margin-bottom:0">'+ADM.data_hint2+'</div></div>';
-  html += '<div class="adm-card"><h4>♻️ بازنشانی</h4><button class="btn btn-danger sm" onclick="admReset()">'+ADM.reset+'</button></div>';
+  if(taraCan("account_admin")) html += '<div class="adm-card"><h4>♻️ بازنشانی</h4><button class="btn btn-danger sm" onclick="admReset()">'+ADM.reset+'</button></div>';
   $("#admBody").innerHTML = html;
 }
 function supaStatusMsg(msg, ok){
@@ -5034,6 +5060,7 @@ function supaStatusMsg(msg, ok){
   el.className = "adm-status show " + (ok?"ok":"err");
 }
 function admSupaSave(test){
+  if(!taraCan("account_admin")){taraRoleDenied(null,"تنظیمات اتصال فقط برای مدیر اصلی مجاز است.");return;}
   SUPA.url = $("#suUrl").value.trim().replace(/\/+$/,"");
   SUPA.key = $("#suKey").value.trim();
   SUPA.ok = !!(SUPA.url && SUPA.key);
@@ -5046,6 +5073,7 @@ function admSupaSave(test){
   }
 }
 function admSupaLogin(){
+  if(!taraCan("account_admin")){taraRoleDenied(null,"مدیریت نشست Supabase فقط برای مدیر اصلی مجاز است.");return;}
   admSupaSave(false);
   var em=$("#suEmail").value.trim(), pw=$("#suPass").value;
   if(!em || !pw){ toast("ایمیل و رمز عبور را وارد کنید","err"); return; }
@@ -5057,8 +5085,9 @@ function admSupaLogin(){
     else toast(ADM.supa_login_fail + err, "err");
   });
 }
-function admSupaLogout(){ supaLogout(function(){ admRenderData(); }); }
+function admSupaLogout(){if(!taraCan("account_admin")){taraRoleDenied(null,"مدیریت نشست Supabase فقط برای مدیر اصلی مجاز است.");return;}supaLogout(function(){ admRenderData(); }); }
 function admSupaPull(){
+  if(!taraCan("account_admin")){taraRoleDenied(null,"بارگذاری گروهی داده‌ها فقط برای مدیر اصلی مجاز است.");return;}
   admSupaSave(false);
   supaStatusMsg("⏳ …", true);
   supaPull(function(ok, warn){
@@ -5067,6 +5096,7 @@ function admSupaPull(){
   });
 }
 function admSupaPush(){
+  if(!taraCan("account_admin")){taraRoleDenied(null,"همگام‌سازی گروهی فقط برای مدیر اصلی مجاز است.");return;}
   admSupaSave(false);
   if(!SUPA.token){supaStatusMsg('برای همگام‌سازی گروهی ابتدا وارد حساب مدیر شوید. هیچ داده‌ای ارسال نشد.',false);return;}
   if(!confirm('همگام‌سازی گروهی، اطلاعات محلی موجود را با رکوردهای هم‌شناسه در Supabase ادغام/به‌روزرسانی می‌کند. این کار حذف گروهی انجام نمی‌دهد، اما ممکن است محتوای رکوردهای هم‌شناسه را با نسخه محلی جایگزین کند. آیا ادامه می‌دهید؟'))return;
@@ -5148,6 +5178,7 @@ function exportRevXls(){
   exportXls("tara-reviews", ["نام","متن نظر","ارتباط","حوزه","تاریخ","وضعیت"], rows);
 }
 function admReset(){
+  if(!taraCan("account_admin")){taraRoleDenied(null,"بازنشانی داده‌های محلی فقط برای مدیر اصلی مجاز است.");return;}
   if(!confirm(ADM.reset_confirm)) return;
   DB = defaultDB(); saveDB();
   renderAll(); admTab(ST.admTab); toast(ADM.saved, "ok");
