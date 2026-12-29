@@ -2059,6 +2059,8 @@ function taraApplyRoleUI(){
   var canReadRequests=taraCan("requests_read");
   var reqTab=document.querySelector('#admTabs [data-tab="reqs"]');
   if(reqTab)reqTab.style.display=canReadRequests?"":"none";
+  var dataTab=document.querySelector('#admTabs [data-tab="data"]');
+  if(dataTab)dataTab.style.display=taraCan("account_admin")?"":"none";
   if(!canReadRequests&&ST.admTab==="reqs")admTab("banners");
   var title=document.querySelector("#adminPanelView .adm-tabs");
   if(title)title.setAttribute("data-admin-role",SUPA.role||"unverified");
@@ -4508,13 +4510,12 @@ function admSaveBanner(){
     if(!imgFinal){ imgFinal = ""; }
     var savedBanner;
     if(f.id){
-      var b = bannerById(f.id);
-      b.fa={t:t,s:s,cta:c}; b.en={t:te,s:se,cta:ce}; b.target=tg; b.img=imgFinal;
-      savedBanner=b;
+      var currentBanner = bannerById(f.id); if(!currentBanner){admStatus("بنر موردنظر دیگر در فهرست موجود نیست.",false);return;}
+      savedBanner=_clone(currentBanner);
+      savedBanner.fa={t:t,s:s,cta:c}; savedBanner.en={t:te,s:se,cta:ce}; savedBanner.target=tg; savedBanner.img=imgFinal;
     } else {
       savedBanner={ id:"b"+Date.now(), img:imgFinal, target:tg,
         fa:{t:t,s:s,cta:c}, en:{t:te,s:se,cta:ce} };
-      DB.banners.push(savedBanner);
     }
     supaSyncRecord("tara_banners",savedBanner,"بنر",function(ok,msg){
       if(!ok){admStatus("ذخیره بنر در Supabase انجام نشد: "+msg,false);return;}
@@ -4620,17 +4621,16 @@ function admSaveSpec(){
     if(svcSel.length) extra.services = svcSel;
     var savedSpec;
     if(f.id){
-      var sp = specById(f.id);
-      sp.name=n; sp.role={fa:r,en:re}; sp.bio={fa:b,en:be}; sp.img=imgFinal;
-      Object.keys(extra).forEach(function(k){ sp[k]=extra[k]; });
+      var currentSpec = specById(f.id); if(!currentSpec){admStatus("متخصص موردنظر دیگر در فهرست موجود نیست.",false);return;}
+      savedSpec=_clone(currentSpec);
+      savedSpec.name=n; savedSpec.role={fa:r,en:re}; savedSpec.bio={fa:b,en:be}; savedSpec.img=imgFinal;
+      Object.keys(extra).forEach(function(k){ savedSpec[k]=extra[k]; });
       ["areas","about","exp","edu","courses","license","services"].forEach(function(k){
-        if(extra[k]===undefined) delete sp[k];
+        if(extra[k]===undefined) delete savedSpec[k];
       });
-      savedSpec=sp;
     } else {
-      var np = { id:"sp"+Date.now(), name:n, role:{fa:r,en:re}, bio:{fa:b,en:be}, img:imgFinal };
-      Object.keys(extra).forEach(function(k){ np[k]=extra[k]; });
-      DB.specialists.push(np); savedSpec=np;
+      savedSpec = { id:"sp"+Date.now(), name:n, role:{fa:r,en:re}, bio:{fa:b,en:be}, img:imgFinal };
+      Object.keys(extra).forEach(function(k){ savedSpec[k]=extra[k]; });
     }
     supaSyncRecord("tara_specialists",savedSpec,"متخصص",function(ok,msg){
       if(!ok){admStatus("ذخیره متخصص در Supabase انجام نشد: "+msg,false);return;}
@@ -4873,18 +4873,15 @@ function admSaveArticle(){
   var apply = function(imgFinal){
     var savedArticle;
     if(f.id){
-      var a = artById(f.id);
-      a.fa={t:t,d:dsc,intro:intro,body:body,services:svc,kind:kind};
-      a.en={t:te,d:dsce,intro:introE,body:(bodyE.length?bodyE:body),services:svc,kind:kind};
-      a.kind=kind; a.content_type=kind; a.cat=cat; a.status=st; a.date=date||a.date;
-      savedArticle=a;
+      var currentArticle = artById(f.id); if(!currentArticle){admStatus("مقاله موردنظر دیگر در فهرست موجود نیست.",false);return;}
+      savedArticle=_clone(currentArticle);
+      savedArticle.fa={t:t,d:dsc,intro:intro,body:body,services:svc,kind:kind};
+      savedArticle.en={t:te,d:dsce,intro:introE,body:(bodyE.length?bodyE:body),services:svc,kind:kind};
+      savedArticle.kind=kind; savedArticle.content_type=kind; savedArticle.cat=cat; savedArticle.status=st; savedArticle.date=date||savedArticle.date;
     } else {
       savedArticle={ id:"art"+Date.now(), cat:cat, kind:kind, content_type:kind, img:imgFinal, date:date||"2026-01-01", status:st,
         fa:{t:t,d:dsc,intro:intro,body:body,services:svc,kind:kind}, en:{t:te,d:dsce,intro:introE,body:(bodyE.length?bodyE:body),services:svc,kind:kind} };
-      DB.articles.unshift(savedArticle);
     }
-    DB.meta = DB.meta || {};
-    DB.meta.articlesInitialized = true;
     var serverRow={
       id:savedArticle.id,cat:savedArticle.cat||"",content_type:savedArticle.content_type||savedArticle.kind||"articles",img:savedArticle.img||"",date:savedArticle.date||"",
       status:savedArticle.status||"review",fa:savedArticle.fa||{},en:savedArticle.en||{}
@@ -5020,6 +5017,7 @@ function exportReqsCsv(){
 }
 /* ---- data tab ---- */
 function admRenderData(){
+  if(!taraCan("account_admin")){$("#admBody").innerHTML='<div class="adm-status show err">بخش داده‌ها و تنظیمات اتصال فقط برای مدیر اصلی در دسترس است.</div>';return;}
   var html = '<div class="adm-status" id="admStatusBox"></div>';
   html += '<div class="adm-note">'+ADM.data_hint+'<br>'+ADM.supa_hint_table+'</div>';
   html += '<div class="adm-card"><h4>🔌 اتصال Supabase</h4>'+
