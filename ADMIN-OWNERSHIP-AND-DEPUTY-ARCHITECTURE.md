@@ -37,6 +37,15 @@ The final database design must establish an explicit, protected ownership record
 
 The existing `public.profiles.role` constraint currently allows `admin`, `reception`, and `content_manager`. Do not assume it already supports `deputy_admin`. The final migration must deliberately reconcile the role constraint and existing profile rows. The ownership record, not a mutable client claim, is authoritative for primary-owner identity. The deputy identity must likewise be checked against the protected record and an active profile.
 
+### Concrete role and ownership representation
+
+- Keep `profiles.role = 'admin'` as the primary-owner profile label, but it is not sufficient by itself to grant owner privileges.
+- Add `deputy_admin` to the allowed role values for the deputy profile. Keep `reception` and legacy `content_manager` only as non-owner/non-deputy roles unless a later permission model is separately approved.
+- Add a protected singleton ownership/control record (for example in a non-exposed schema) with `primary_owner_uid` and nullable `deputy_uid`. Enforce one singleton row and ensure the two UIDs cannot be equal.
+- The active profile role and protected UID assignment must agree: the owner UID must have an active `admin` profile; the deputy UID must have an active `deputy_admin` profile. A missing or inconsistent row denies privileged access.
+- Only the existing owner bootstrap/migration may initialize the first owner record. Subsequent deputy assignment, revocation, and ownership transfer must go through owner-verified server-side operations. No browser client may write the control record directly.
+- Auth user invitation/deactivation requires the Supabase Auth Admin API and therefore belongs in a protected Edge Function/backend endpoint. Never put a service-role key in `index.html`. The endpoint must validate the caller's current owner identity server-side before acting.
+
 Use narrowly scoped database helpers such as `is_primary_admin()` and `is_deputy_admin()` (names are design labels until the final schema review). Helpers must:
 - Derive identity from `auth.uid()` and protected database state.
 - Reject missing, inactive, or inconsistent profiles.
@@ -65,7 +74,7 @@ Existing `is_admin()`, `has_role(text)`, and `current_user_role()` functions are
 | Database schema, RLS, Storage policies, API secrets | Owner/project owner only | No |
 | Local PIN | Device convenience only | Device convenience only |
 
-Bulk sync is not a separate privilege to assume. Before enabling it for the deputy, every table and operation must be allowlisted, atomicity/failure handling reviewed, and server-side RLS tested. Individual CRUD remains the required baseline.
+Bulk sync is not a separate privilege to assume. Before enabling it for the deputy, every table and operation must be allowlisted, atomicity/failure handling reviewed, and server-side RLS tested. Individual CRUD remains the required baseline. Current `tara_requests` has no generic `id` column; the Preview currently uses `code` as the `on_conflict` key. Before request update/delete is implemented for either role, verify that `code` has a real unique constraint and use it as the stable row key (or add a safe migration in the isolated test environment). Do not pass requests through generic `id`-based helpers.
 
 ## 4. Database and Storage enforcement requirements
 
@@ -74,7 +83,7 @@ Bulk sync is not a separate privilege to assume. Before enabling it for the depu
 - Only the primary owner may manage profiles, roles, the ownership record, and administrator lifecycle.
 - UPDATE policies must include correct `USING` and `WITH CHECK`; SELECT visibility required for UPDATE must be considered.
 - Storage object policies must authorize the deputy's approved asset folders for INSERT, UPDATE, and DELETE as required by the actual UI. Public-read behavior must remain intentional because `clinic-media` is a public bucket.
-- Storage deletion must not orphan referenced images. The final workflow must verify references server-side or use a safe transactional/RPC design; a client-side reference scan alone is not a security boundary.
+- Storage deletion must not orphan referenced images. The current client-side reference scan is conservative but is not a security boundary and does not guarantee atomicity. The final workflow must verify references server-side or use a safe transactional/RPC design.
 - Service-image metadata and service-row changes must be atomic or have verified compensating rollback.
 - Keep service-role/secret keys out of browser code and GitHub.
 
