@@ -63,7 +63,7 @@ Line numbers are approximate and may shift as the source is edited; function nam
 
 - The current Preview source does not yet implement the approved owner/deputy model.
 - No owner/deputy management UI or protected Auth Admin backend exists.
-- Request edit/delete is absent; the uniqueness of `tara_requests.code` must be confirmed before implementing it.
+- Request edit/delete has now been added to Preview using a dedicated `code`-key path. A read-only catalog query confirmed `tara_requests_pkey` is a PRIMARY KEY on `code`; no request row was changed.
 - Existing RLS/Storage policies are not aligned with deputy permissions.
 - No isolated Supabase test environment is available in the current setup; Docker/Supabase CLI are not installed.
 - No browser end-to-end or direct REST/Storage authorization tests have been completed.
@@ -76,3 +76,21 @@ Line numbers are approximate and may shift as the source is edited; function nam
 - Do not run the superseded SQL package.
 - Do not grant deputy access in the client before matching RLS/Storage enforcement is ready.
 - If an isolated database remains unavailable, complete Preview code and the reviewed migration package, but mark activation and production readiness as blocked.
+
+## 6. Progress update — 2026-12-29
+
+Preview commit `43d0d19c8ef24473fd125296e85c5788bd6d8a64` adds:
+- Per-request editing of requester name, phone, and preferred shift.
+- A manager follow-up note appended to the existing note, preserving the original text.
+- Per-request deletion after explicit confirmation.
+- Dedicated PostgREST `PATCH` and `DELETE` operations filtered by the verified primary key `code`; generic ID-based helpers remain excluded.
+- `Prefer: return=representation` plus returned-row verification before local state is changed.
+- Request exports now use the operational `requests_read` capability; bulk request sync remains owner-only via `bulk_sync`.
+
+Verification completed without touching clinic request data:
+- Read-only schema query confirmed `tara_requests_pkey(code)`.
+- JavaScript syntax compilation passed for the inline script.
+- Mocked request PATCH/DELETE tests passed, including code-key filtering, allowed-field filtering, and response verification.
+- No live request CRUD, RLS, Storage, or browser end-to-end test was run.
+
+Remaining blockers are unchanged: protected owner/deputy identity, owner-only administrator lifecycle backend/UI, matching RLS and Storage policies, isolated database tests, and full browser/device verification.
