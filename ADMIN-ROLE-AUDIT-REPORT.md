@@ -149,3 +149,25 @@ Before creating a deputy Auth user or applying any shared-project migration, tes
 ## Current decision
 
 **Continue Preview-only preparation. No deputy account, SQL migration, RLS change, Storage policy change, or production-data change is authorized by this audit.**
+
+
+## 6. Preview code hardening — 2026-12-29
+
+The following changes were committed only to `tara-admin-hardening-phase2`. No Supabase mutation was performed.
+
+### Implemented in Preview
+
+- Added explicit table allowlists to the generic single-record upsert and delete helpers. The delete helper is deliberately narrower and does not expose generic deletion for service-image metadata or requests.
+- Restricted request Excel/CSV export in both the rendered UI and the export handlers to the primary-admin capability. A content manager may still view requests if/when server RLS grants that read access, but cannot export them through these handlers.
+- Restricted the Data/Connection tab to the primary-admin capability at tab navigation, rendering, and action-handler levels. This includes Supabase configuration edits, login/logout, pull/push, and local reset.
+- Restricted local database reset to the primary-admin capability.
+- Changed banner, specialist, and article save flows to wait for a successful Supabase response before updating the local DB, closing the edit form, refreshing the public UI, or showing an online-success toast.
+- Those save flows now build a separate candidate object rather than mutating the currently displayed DB object before the server confirms the write. A failed server write therefore leaves the previously loaded local record unchanged.
+
+### Scope and remaining verification
+
+- The changes are client-side hardening only. They do not replace Supabase RLS, grants, or Storage policies.
+- No deputy account was created and no RLS, SQL, Auth, profile, Storage policy, bucket, or production data was changed.
+- No Storage object deletion/replacement cleanup was introduced. Existing uploads can still leave old objects behind; safe reference-aware cleanup remains a separate design/test item.
+- No GitHub Actions CI result or browser end-to-end test has been established by this change. The source was re-fetched from GitHub and the changed sections were inspected, but a full browser test and JavaScript syntax validation remain outstanding.
+- The next verification should test server-confirmed create/update/delete with the primary admin, confirm that failed requests leave local records unchanged, then test direct REST/Storage denial cases in an approved safe fixture before any deputy account or shared-project policy migration.
