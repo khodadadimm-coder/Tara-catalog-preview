@@ -4764,12 +4764,23 @@ function admSaveService(){
     is_active:$('#svActive').checked,sort_order:old&&old.sort_order!=null?old.sort_order:(SERVICES.length+1),updated_at:new Date().toISOString()
   };
   if(!row.ages.length){admStatus('حداقل یک گروه سنی معتبر انتخاب کنید.',false);return;}
-  var files=Array.prototype.slice.call($('#svFiles').files||[]);
+  var files=Array.prototype.slice.call($('#svFiles').files||[]),uploadedMetas=[];
   function saveRow(){
     var savedImages=(DB.serviceImages||[]).filter(function(im){return im.service_id===row.id&&im.is_active!==false;}).sort(function(a,b){return (a.sort_order||0)-(b.sort_order||0);});
     if(savedImages.length)row.imgs=savedImages.map(function(im){return supaStoragePublicUrl(im.storage_path);});
     supaSyncRecord('tara_services',row,'خدمت',function(ok,msg){
-      if(!ok){admStatus(msg||'ذخیره خدمت ناموفق بود.',false);return;}
+      if(!ok){
+        var rollback=uploadedMetas.slice();
+        function rollbackNext(){
+          if(!rollback.length){admStatus(msg||'ذخیره خدمت ناموفق بود؛ تصاویر تازه و رکوردهای پیوندیِ تأییدشده پاک‌سازی شدند.',false);return;}
+          var metaToRemove=rollback.shift();
+          supaDeleteRecord('tara_service_images',metaToRemove.id,'تصویر خدمت',function(deleted,deleteMsg){
+            if(deleted){DB.serviceImages=(DB.serviceImages||[]).filter(function(im){return im.id!==metaToRemove.id;});supaCleanupStorageImage(metaToRemove.storage_path,function(cleaned,detail){if(!cleaned)admStatus(detail,false);rollbackNext();});}
+            else{admStatus('ذخیره خدمت ناموفق بود و رکورد پیوند تصویر برای جلوگیری از حذف ناامن حفظ شد: '+deleteMsg,false);rollbackNext();}
+          });
+        }
+        rollbackNext();return;
+      }
       DB.allServices=DB.allServices||SERVICES;
       var allIx=DB.allServices.findIndex(function(x){return x.id===row.id;});
       if(allIx>-1)DB.allServices[allIx]=row;else DB.allServices.push(row);
@@ -4788,7 +4799,7 @@ function admSaveService(){
       var meta={id:taraUuid(),service_id:row.id,storage_path:res.path,alt_text:title,caption:'',sort_order:currentCount+1,is_active:true};
       supaSyncRecord('tara_service_images',meta,'تصویر خدمت',function(saved,msg){
         if(!saved){supaCleanupStorageImage(res.url,function(cleaned,detail){if(!cleaned)admStatus(detail,false);});admStatus('فایل در Storage بارگذاری شد اما ثبت مشخصات آن تأیید نشد: '+msg,false);return;}
-        DB.serviceImages=DB.serviceImages||[];DB.serviceImages.push(meta);
+        DB.serviceImages=DB.serviceImages||[];DB.serviceImages.push(meta);uploadedMetas.push(meta);
         uploaded++;nextUpload();
       });
     });
