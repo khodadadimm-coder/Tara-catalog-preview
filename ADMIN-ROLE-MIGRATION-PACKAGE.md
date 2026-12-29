@@ -50,10 +50,10 @@ This is deliberately less privileged than the primary administrator.
 | Area | Primary admin | Content manager (proposed) |
 |---|---|---|
 | Banners, specialists, clinic content, articles, media | Existing full management | Read all + create + edit; no row deletion |
-| Services and service-image metadata | Existing full management | Read all + create + edit; no row deletion / no service deactivation |
-| Family reviews | Existing full management | Read all + update/moderate; no insert/delete |
+| Services and service-image metadata | Existing full management | Read all; create/edit active service records and add image metadata; no service deactivation or image metadata update/delete |
+| Family reviews | Existing full management | Read all only for now; moderation remains admin-only until column-scoped update enforcement is designed |
 | Family requests | Existing full management | Read only; no export, insert, update, delete, or bulk sync |
-| Storage `clinic-media` | Existing access across bucket | Upload/update/delete only under approved application folders; object SELECT visible only during the exact delete operation |
+| Storage `clinic-media` | Existing access across bucket | Upload only under approved application folders; update/delete remain admin-only; manager cannot list or authenticated-download objects |
 | `profiles`, roles, account recovery/security | Existing admin-only model | No access beyond existing self-SELECT; no role or account administration |
 | Bulk sync / data reset / Supabase configuration | Admin only | Prohibited |
 | Auth user creation / profile provisioning | Project owner / approved admin process | Prohibited |
@@ -76,7 +76,7 @@ The migration is additive for content tables: it leaves all existing primary-adm
 
 ### 3.1 Content table policies
 
-The following policies grant the manager SELECT + INSERT + UPDATE on catalog content, but deliberately no DELETE. Existing primary-admin policies are not dropped or modified.
+The following policies grant the manager SELECT + INSERT + UPDATE on the specified catalog content, but deliberately no DELETE. Services can only be created/edited while active; service-image metadata can be read/added but not updated/deleted. Reviews are read-only for the manager. Existing primary-admin policies are not dropped or modified.
 
 ```sql
 begin;
@@ -165,7 +165,7 @@ on public.tara_service_images for update to authenticated
 using (public.has_role('content_manager'))
 with check (public.has_role('content_manager'));
 
--- Reviews: read and moderate, but do not insert or delete.
+-- Reviews: read-only, but do not insert or delete.
 create policy "tara_cm_select_reviews"
 on public.tara_reviews for select to authenticated
 using (public.has_role('content_manager'));
@@ -186,9 +186,9 @@ commit;
 
 ### 3.2 Storage policies
 
-The Preview uploader uses these first-level folders: `banners`, `specialists`, `articles`, `motion-covers`, and `services`. The manager is scoped to these folders; the primary admin retains access to every object in `clinic-media`.
+The Preview uploader uses these first-level folders: `banners`, `specialists`, `articles`, `motion-covers`, and `services`. The manager may upload only to these folders; the primary admin retains update/delete access to every object in `clinic-media`.
 
-The Storage policy set is replaced atomically. The operation-specific SELECT policy permits SELECT visibility only while Storage is processing the exact single-object delete operation. It does not grant listing or authenticated download.
+The Storage policy set is replaced atomically. For safety, manager access is upload-only within approved folders. UPDATE and DELETE are admin-only because the client-side reference scan can be bypassed by a direct Storage API call. The operation-specific SELECT policy is admin-only and permits SELECT visibility only while Storage is processing the exact single-object delete operation. It does not grant listing or authenticated download. When a manager replaces an image URL, the old object is retained for later admin cleanup rather than deleted by the manager.
 
 ```sql
 -- Run in the SAME transaction as Section 3.1, before COMMIT.
@@ -272,7 +272,7 @@ using (
 
 Do not broaden this SELECT policy to general SELECT, `object.list`, or authenticated download. Public downloads continue to work through the bucket's public URL behavior and are not granted by this SELECT policy.
 
-**Overwrite is not enabled by this package.** The current uploader sets `x-upsert: false`. If same-path upsert is introduced later, separately verify the exact Storage operation and add only the minimum operation-specific SELECT visibility required for that operation. Do not assume the delete-only SELECT policy enables upsert.
+**Overwrite is not enabled by this package.** The current uploader sets `x-upsert: false`. If same-path upsert is introduced later, separately verify the exact Storage operation and add only the minimum operation-specific SELECT visibility required for that operation. Do not assume the delete-only SELECT policy enables upsert. If a manager replaces an image, the previous Storage object is intentionally left in place until the primary admin performs cleanup; the Preview UI should eventually label this as pending admin cleanup instead of implying the manager deleted it.
 
 ### 3.3 Transaction handling
 
@@ -373,7 +373,7 @@ Test each account separately and use disposable fixtures only in that isolated e
 | Test identity | Allowed | Must be rejected |
 |---|---|---|
 | Primary admin | Existing full intended CRUD, requests, reviews, bulk sync, account administration, all bucket paths | None of the currently intended admin actions |
-| Content manager | Read unpublished content; create/edit permitted content; moderate reviews; read requests; upload/delete assets only in approved folders | Content-row DELETE; review INSERT/DELETE; request INSERT/UPDATE/DELETE/export; bulk sync; profile/role changes; account/security settings; Storage listing/download via authenticated API; delete outside approved folders |
+| Content manager | Read unpublished content; create/edit permitted content; read reviews; read requests; upload/delete assets only in approved folders | Content-row DELETE; review INSERT/DELETE; request INSERT/UPDATE/DELETE/export; bulk sync; profile/role changes; account/security settings; Storage listing/download via authenticated API; delete outside approved folders |
 | Authenticated user without profile | Only existing public content and self-profile behavior | All privileged content, request, review, and Storage mutations |
 | Inactive profile | Same as no active role | All privileged operations |
 | Unsupported role / reception | Only explicitly designed reception permissions (none in this package) | All content-manager and admin operations |
