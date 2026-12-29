@@ -98,3 +98,27 @@ The Preview branch now contains an initial role-aware client layer in `index.htm
 - Requests access for the deputy is intentionally deferred; the current role layer does not expose request data or request export to the deputy.
 - No deputy Auth user has been created, no role has been assigned, and no Supabase SQL, RLS, Storage policy, table, or real clinic data has been changed.
 - No live authorization test has been claimed. Before deployment, both roles must be tested against the actual server policies, including negative tests for profile/role changes and restricted request/review deletes.
+
+
+## Preview code implementation progress — 2026-12-29
+
+The following browser-side preparation has now been implemented on `tara-admin-hardening-phase2` only:
+
+- After password login, the app verifies the Supabase Auth user and loads that user's active role from `profiles`; unknown, inactive, or unreadable profiles fail closed.
+- The local PIN remains only a device lock and does not create an administrator role.
+- A centralized capability map distinguishes `admin` from `content_manager`.
+- Individual record upsert/delete, bulk sync, request sync, and image upload entry points contain capability checks.
+- The deputy can read the requests area when `requests_read` is granted, but request synchronization is not rendered unless `requests_write` is granted.
+- Direct tab navigation and direct rendering of the requests area are guarded, not only the visible tab button.
+- After every Auth token refresh, the app re-verifies the current Auth identity and reloads the active profile role before allowing the retried operation to continue. If identity or role verification fails, the local session is cleared.
+
+### Important unresolved security boundary
+
+These changes are client-side defense-in-depth and UI behavior only. They do **not** make deputy restrictions secure against a user who can call Supabase REST or Storage endpoints directly. The real enforcement still requires verified RLS policies, grants, and Storage policies in the shared Supabase project. Those database changes have not been made and remain explicitly unauthorized at this stage.
+
+### Remaining Preview verification
+
+- Inspect every content mutation handler and Storage mutation path, including any delete/overwrite helper not covered by the centralized helpers.
+- Confirm the actual existing `profiles` schema, RLS read policy, role values, and primary administrator UID from a safe schema/policy inventory before proposing SQL.
+- Run static JavaScript checks and browser tests for primary admin, deputy, missing profile, inactive profile, expired session, and direct-call attempts.
+- Do not create the deputy Auth account or claim server-side role isolation until the database policies have been safely deployed and tested.
