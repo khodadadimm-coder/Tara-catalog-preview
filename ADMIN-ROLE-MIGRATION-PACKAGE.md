@@ -1,8 +1,8 @@
 # Tara Clinic — Admin Role Migration Package (Review Only)
 
-**Status:** Prepared for review; NOT executed.
-**Repository:** `khodadadimm-coder/Tara-catalog-preview`
-**Branch:** `tara-admin-hardening-phase2`
+**Status:** Prepared for review; NOT executed.  
+**Repository:** `khodadadimm-coder/Tara-catalog-preview`  
+**Branch:** `tara-admin-hardening-phase2`  
 **Supabase project:** existing `Tara-clinic` (`aylgpodseqygocqguxjs`)
 
 > This is a proposed migration and rollback package only. It has not been run against Supabase. It does not create an Auth user, profile, role, test row, or Storage object. Do not paste the migration SQL into the shared project until the separate test-environment and approval gates below are satisfied.
@@ -40,27 +40,28 @@ They are already dependencies of RLS policies. This package does not alter their
 - No `storage.objects` SELECT policy was present.
 - The Preview uploader creates new objects with `x-upsert: false`; it does not replace an existing object at the same path.
 - Verified upload prefixes in the current Preview source: `banners`, `specialists`, `articles`, `motion-covers`, and `services/<service-id>`.
-- The current cleanup helper sends a direct single-object DELETE to `/storage/v1/object/clinic-media/{path}`. Supabase Storage identifies this as `storage.object.delete`. It is not the SDK bulk `remove()` operation `storage.object.delete_many`.
+- The current cleanup helper sends a direct single-object DELETE to `/storage/v1/object/clinic-media/{path}`. Supabase Storage identifies this as `storage.object.delete`; this differs from the SDK bulk `remove()` operation `storage.object.delete_many`.
 - Because the bucket is public, public URLs can be downloaded by anyone who knows them. It must contain only assets intended for public display, never private family documents.
 
 ## 2. Proposed deputy permission model
 
-This is deliberately less privileged than the primary administrator.
-
 | Area | Primary admin | Content manager (proposed) |
 |---|---|---|
 | Banners, specialists, clinic content, articles, media | Existing full management | Read all + create + edit; no row deletion |
-| Services and service-image metadata | Existing full management | Read all; create/edit active service records and add image metadata; no service deactivation or image metadata update/delete |
-| Family reviews | Existing full management | Read all only for now; moderation remains admin-only until column-scoped update enforcement is designed |
+| Services | Existing full management | Read all + create/edit active service rows; cannot deactivate a service |
+| Service-image metadata and service image uploads | Existing full management | Read only for now; image add/edit/delete stays admin-only until the multi-record upload/rollback flow is made atomic or otherwise safe |
+| Family reviews | Existing full management | Read only for now; moderation remains admin-only until column-scoped update enforcement is designed |
 | Family requests | Existing full management | Read only; no export, insert, update, delete, or bulk sync |
 | Storage `clinic-media` | Existing access across bucket | Upload only under approved application folders; update/delete remain admin-only; manager cannot list or authenticated-download objects |
 | `profiles`, roles, account recovery/security | Existing admin-only model | No access beyond existing self-SELECT; no role or account administration |
 | Bulk sync / data reset / Supabase configuration | Admin only | Prohibited |
 | Auth user creation / profile provisioning | Project owner / approved admin process | Prohibited |
 
-**Why content deletion remains admin-only:** the current Preview capability map already fails closed for deputy content deletion. Keeping it that way reduces the chance of accidental loss while allowing create/edit workflows. Storage cleanup after replacing an image remains available only within the approved asset folders and only after the Preview code's reference scan passes.
+**Why deletion and service-image management remain admin-only:** the current Preview image cleanup uses a client-side reference scan, which a user can bypass by calling Storage directly. A manager with Storage DELETE could therefore delete a still-referenced public asset. Also, service image metadata and service rows are saved in separate requests; granting manager DELETE for rollback would require a carefully designed server-side transaction. Until those workflows are hardened, manager uploads are limited to banners, specialists, articles, and motion covers. Old assets replaced by a manager are retained for later admin cleanup.
 
 Requests are proposed as view-only and export remains admin-only. If the clinic later wants the deputy to follow up or export requests, that is a separate permission decision and must be designed with the relevant fields and handlers; it is not silently included here.
+
+Reviews are read-only for the manager because a broad row-level UPDATE policy would permit changing every column, not only the `approved` moderation flag. A safe column-scoped or RPC-based moderation design is a separate task.
 
 ## 3. Proposed database policy migration SQL — NOT EXECUTED
 
@@ -69,19 +70,19 @@ Do not run this SQL unless all are true:
 1. A separate, safe Supabase test environment exists and the complete migration has passed there. The current shared project has no isolated database branch confirmed.
 2. A fresh preflight snapshot matches Section 1 exactly, including the current primary-admin policy predicates, table grants, helper definitions/ACLs, and Storage policy expressions.
 3. The primary admin has a verified working Auth login and out-of-band project-owner recovery.
-4. The Preview client code has been reviewed so it does not expose manager delete, request export, bulk sync, account management, or data reset.
+4. The Preview client code has been reviewed so it does not expose manager delete, service-image mutation, review moderation, request export, bulk sync, account management, or data reset.
 5. The migration and rollback have been reviewed by the project owner and explicitly approved.
 
-The migration is additive for content tables: it leaves all existing primary-admin policies intact. Storage policies are replaced with narrower folder-scoped equivalents; their exact original definitions are included in the rollback section.
+The migration is additive for content tables: it leaves all existing primary-admin policies intact. Storage policies are replaced with a safer split: manager upload only to approved folders; update/delete admin-only. The original Storage policy definitions are included in rollback.
 
-### 3.1 Content table policies
+### 3.1 Complete migration (one transaction)
 
-The following policies grant the manager SELECT + INSERT + UPDATE on the specified catalog content, but deliberately no DELETE. Services can only be created/edited while active; service-image metadata can be read/added but not updated/deleted. Reviews are read-only for the manager. Existing primary-admin policies are not dropped or modified.
+Run the following as a single transaction in the safe test environment only. Do not split it into separately committed sections.
 
 ```sql
 begin;
 
--- Banners
+-- Banners: manager can read, insert, and update; no DELETE policy.
 create policy "tara_cm_select_banners"
 on public.tara_banners for select to authenticated
 using (public.has_role('content_manager'));
@@ -141,61 +142,39 @@ on public.tara_media for update to authenticated
 using (public.has_role('content_manager'))
 with check (public.has_role('content_manager'));
 
--- Services
+-- Services: manager can create/update only rows that remain active.
 create policy "tara_cm_select_services"
 on public.tara_services for select to authenticated
 using (public.has_role('content_manager'));
 create policy "tara_cm_insert_services"
 on public.tara_services for insert to authenticated
-with check (public.has_role('content_manager'));
+with check (public.has_role('content_manager') and is_active = true);
 create policy "tara_cm_update_services"
 on public.tara_services for update to authenticated
-using (public.has_role('content_manager'))
-with check (public.has_role('content_manager'));
+using (public.has_role('content_manager') and is_active = true)
+with check (public.has_role('content_manager') and is_active = true);
 
--- Service image metadata
+-- Service-image metadata: read-only for manager until a safe atomic upload flow exists.
 create policy "tara_cm_select_service_images"
 on public.tara_service_images for select to authenticated
 using (public.has_role('content_manager'));
-create policy "tara_cm_insert_service_images"
-on public.tara_service_images for insert to authenticated
-with check (public.has_role('content_manager'));
-create policy "tara_cm_update_service_images"
-on public.tara_service_images for update to authenticated
-using (public.has_role('content_manager'))
-with check (public.has_role('content_manager'));
 
--- Reviews: read-only, but do not insert or delete.
+-- Reviews: read-only. Do not grant broad row UPDATE for moderation.
 create policy "tara_cm_select_reviews"
 on public.tara_reviews for select to authenticated
 using (public.has_role('content_manager'));
-create policy "tara_cm_update_reviews"
-on public.tara_reviews for update to authenticated
-using (public.has_role('content_manager'))
-with check (public.has_role('content_manager'));
 
 -- Requests: read-only. Export remains blocked in Preview.
 create policy "tara_cm_select_requests"
 on public.tara_requests for select to authenticated
 using (public.has_role('content_manager'));
 
-commit;
-```
-
-**Important semantics:** PostgreSQL permissive policies combine with OR. These manager policies add access only when the caller's active profile role is `content_manager`. The existing primary-admin policies remain in place. UPDATE has both `USING` and `WITH CHECK`, and the matching SELECT policy is included because UPDATE requires row visibility. There are intentionally no manager DELETE policies.
-
-### 3.2 Storage policies
-
-The Preview uploader uses these first-level folders: `banners`, `specialists`, `articles`, `motion-covers`, and `services`. The manager may upload only to these folders; the primary admin retains update/delete access to every object in `clinic-media`.
-
-The Storage policy set is replaced atomically. For safety, manager access is upload-only within approved folders. UPDATE and DELETE are admin-only because the client-side reference scan can be bypassed by a direct Storage API call. The operation-specific SELECT policy is admin-only and permits SELECT visibility only while Storage is processing the exact single-object delete operation. It does not grant listing or authenticated download. When a manager replaces an image URL, the old object is retained for later admin cleanup rather than deleted by the manager.
-
-```sql
--- Run in the SAME transaction as Section 3.1, before COMMIT.
+-- Replace broad Storage manager policies with least-privilege rules.
 drop policy "Clinic media manager upload" on storage.objects;
 drop policy "Clinic media manager update" on storage.objects;
 drop policy "Clinic media manager delete" on storage.objects;
 
+-- Manager can upload only to the folders used by the current non-service-image UI.
 create policy "Clinic media manager upload"
 on storage.objects for insert to authenticated
 with check (
@@ -205,78 +184,45 @@ with check (
     or (
       public.has_role('content_manager')
       and (storage.foldername(name))[1] = any (
-        array['banners','specialists','articles','motion-covers','services']::text[]
+        array['banners','specialists','articles','motion-covers']::text[]
       )
     )
   )
 );
 
+-- Existing-object updates and deletes remain primary-admin-only.
 create policy "Clinic media manager update"
 on storage.objects for update to authenticated
-using (
-  bucket_id = 'clinic-media'
-  and (
-    public.is_admin()
-    or (
-      public.has_role('content_manager')
-      and (storage.foldername(name))[1] = any (
-        array['banners','specialists','articles','motion-covers','services']::text[]
-      )
-    )
-  )
-)
-with check (
-  bucket_id = 'clinic-media'
-  and (
-    public.is_admin()
-    or (
-      public.has_role('content_manager')
-      and (storage.foldername(name))[1] = any (
-        array['banners','specialists','articles','motion-covers','services']::text[]
-      )
-    )
-  )
-);
+using (bucket_id = 'clinic-media' and public.is_admin())
+with check (bucket_id = 'clinic-media' and public.is_admin());
 
 create policy "Clinic media manager delete"
 on storage.objects for delete to authenticated
-using (
-  bucket_id = 'clinic-media'
-  and (
-    public.is_admin()
-    or (
-      public.has_role('content_manager')
-      and (storage.foldername(name))[1] = any (
-        array['banners','specialists','articles','motion-covers','services']::text[]
-      )
-    )
-  )
-);
+using (bucket_id = 'clinic-media' and public.is_admin());
 
+-- Direct single-object DELETE requires operation-scoped SELECT visibility.
+-- This does not permit listing or authenticated download.
 create policy "Clinic media manager delete visibility"
 on storage.objects for select to authenticated
 using (
   bucket_id = 'clinic-media'
   and storage.allow_only_operation('storage.object.delete')
-  and (
-    public.is_admin()
-    or (
-      public.has_role('content_manager')
-      and (storage.foldername(name))[1] = any (
-        array['banners','specialists','articles','motion-covers','services']::text[]
-      )
-    )
-  )
+  and public.is_admin()
 );
+
+commit;
 ```
 
-Do not broaden this SELECT policy to general SELECT, `object.list`, or authenticated download. Public downloads continue to work through the bucket's public URL behavior and are not granted by this SELECT policy.
-
-**Overwrite is not enabled by this package.** The current uploader sets `x-upsert: false`. If same-path upsert is introduced later, separately verify the exact Storage operation and add only the minimum operation-specific SELECT visibility required for that operation. Do not assume the delete-only SELECT policy enables upsert. If a manager replaces an image, the previous Storage object is intentionally left in place until the primary admin performs cleanup; the Preview UI should eventually label this as pending admin cleanup instead of implying the manager deleted it.
-
-### 3.3 Transaction handling
-
-Section 3.1 and 3.2 are intended to be applied as one transaction. In the complete migration, put the Storage drop/create statements before the final `COMMIT` from Section 3.1; do not run the sections as separate commits. If any statement fails, issue `ROLLBACK` and inspect the error before retrying. Do not continue with a partially applied role migration.
+**Important semantics**
+- PostgreSQL permissive policies combine with OR. These manager policies add access only when the caller's active profile role is `content_manager`; existing primary-admin policies remain untouched.
+- UPDATE has both `USING` and `WITH CHECK`, and matching SELECT visibility is provided.
+- No manager DELETE policy is added to content tables.
+- The service update condition prevents a manager from deactivating an active service; a manager cannot edit a service that is already inactive.
+- Manager does not get INSERT/UPDATE/DELETE on `tara_service_images`, or UPDATE on `tara_reviews`.
+- Storage INSERT is restricted by the first folder segment. The manager has no Storage UPDATE or DELETE; admin retains both.
+- The Storage SELECT policy matches only `storage.object.delete` and only the admin. Do not broaden it to general SELECT, `object.list`, or authenticated download.
+- Public downloads continue through the public bucket URL behavior; this policy does not grant public access.
+- The current uploader sets `x-upsert: false`. Do not assume this delete-only SELECT policy enables same-path upsert.
 
 ## 4. Rollback SQL — NOT EXECUTED
 
@@ -310,12 +256,7 @@ drop policy "tara_cm_insert_services" on public.tara_services;
 drop policy "tara_cm_update_services" on public.tara_services;
 
 drop policy "tara_cm_select_service_images" on public.tara_service_images;
-drop policy "tara_cm_insert_service_images" on public.tara_service_images;
-drop policy "tara_cm_update_service_images" on public.tara_service_images;
-
 drop policy "tara_cm_select_reviews" on public.tara_reviews;
-drop policy "tara_cm_update_reviews" on public.tara_reviews;
-
 drop policy "tara_cm_select_requests" on public.tara_requests;
 
 drop policy "Clinic media manager delete visibility" on storage.objects;
@@ -368,31 +309,45 @@ Run rollback only if the matching migration was applied and the policy names/def
 - Take/verify a restorable database backup and retain the pre-migration policy export.
 
 ### After migration in a safe test environment
-Test each account separately and use disposable fixtures only in that isolated environment.
+Use disposable fixtures only in that isolated environment.
 
 | Test identity | Allowed | Must be rejected |
 |---|---|---|
 | Primary admin | Existing full intended CRUD, requests, reviews, bulk sync, account administration, all bucket paths | None of the currently intended admin actions |
-| Content manager | Read unpublished content; create/edit permitted content; read reviews; read requests; upload/delete assets only in approved folders | Content-row DELETE; review INSERT/DELETE; request INSERT/UPDATE/DELETE/export; bulk sync; profile/role changes; account/security settings; Storage listing/download via authenticated API; delete outside approved folders |
+| Content manager | Read unpublished content; create/edit permitted content; read reviews and requests; upload assets only in approved folders | Content-row DELETE; service deactivation; service-image metadata mutation; review UPDATE/INSERT/DELETE; request INSERT/UPDATE/DELETE/export; bulk sync; profile/role changes; account/security settings; Storage listing/download; Storage UPDATE/DELETE; upload to unapproved folder |
 | Authenticated user without profile | Only existing public content and self-profile behavior | All privileged content, request, review, and Storage mutations |
 | Inactive profile | Same as no active role | All privileged operations |
-| Unsupported role / reception | Only explicitly designed reception permissions (none in this package) | All content-manager and admin operations |
+| Unsupported role / reception | Only separately approved reception permissions (none in this package) | All content-manager and admin operations |
 | Anonymous user | Existing public reads and constrained public request submission | Any authenticated-only operation |
 
 Also test:
 - Auth login, password reset, session refresh, role reload, and local PIN behavior.
 - REST calls directly, not just hidden buttons.
 - Storage upload under each approved prefix and a rejected unapproved prefix.
-- Single-object DELETE using the same direct endpoint as Preview.
+- Single-object DELETE using the same direct endpoint as Preview; it must work for admin and fail for manager.
 - Attempted Storage list and authenticated download; they must not become available through the new SELECT policy.
-- Replace-image cleanup where an image is still referenced (file must remain) and where it is unreferenced (delete must be confirmed).
-- Failed table write after upload; rollback must preserve the file/metadata if safe cleanup cannot be confirmed.
+- Replace-image cleanup where an image is still referenced (file must remain) and where it is unreferenced (manager must not delete it; admin cleanup should be confirmed).
+- Failed table write after upload; rollback must preserve the file if safe cleanup cannot be confirmed.
 - Admin can still manage legacy objects in any existing bucket folder.
 - Public website images continue loading from public URLs.
+- Manager service edits cannot set `is_active=false`; direct REST attempts must also fail.
 
 No live CRUD test against real clinic content should be used as a substitute for isolated fixtures.
 
-## 6. Account provisioning — separate future approval
+## 6. Required Preview code alignment before enabling the role
+
+The current Preview capability map keeps all `content_manager` capabilities false. Do not enable them until server policies have been tested. Before activation, update the UI/handlers to match this policy matrix:
+- Allow manager content SELECT/INSERT/UPDATE only for the tables in Section 3.
+- Hide or reject all manager delete buttons and direct delete handlers.
+- Keep service-image upload/edit/delete admin-only.
+- Keep review moderation admin-only; manager gets read-only.
+- Allow requests read-only; keep Excel/CSV export and request writes admin-only.
+- Keep bulk sync, local reset, account management, Supabase settings, and role assignment admin-only.
+- Manager image uploads are limited to banners, specialists, articles, and motion covers. Do not let the manager upload to `services/`.
+- After a manager replaces an image, do not attempt to delete the previous Storage object. Mark it as pending admin cleanup; only the primary admin may run the reference scan and Storage delete.
+- Keep the PIN as a local lock only; every privileged action still requires a verified Auth session and active profile role.
+
+## 7. Account provisioning — separate future approval
 
 No deputy is created by this package.
 
@@ -405,7 +360,7 @@ After policy migration has passed in a safe environment and is separately approv
 
 If a separate test environment is not available, stop before step 1. Do not create the account in the shared project merely to test whether it works.
 
-## 7. Explicitly out of scope
+## 8. Explicitly out of scope
 
 - No SQL, RLS, Storage policy, GRANT, Auth setting, profile, or role change has been performed.
 - No manager Auth user or profile has been created.
@@ -415,7 +370,7 @@ If a separate test environment is not available, stop before step 1. Do not crea
 - Leaked Password Protection remains a separate Auth setting decision and is not mixed into this role migration.
 - The existing SECURITY DEFINER advisor warnings remain documented; function grants/bodies are not changed by this package.
 
-## 8. Go / no-go decision
+## 9. Go / no-go decision
 
 **Current status: NO-GO for execution against the shared Supabase project.**
 
