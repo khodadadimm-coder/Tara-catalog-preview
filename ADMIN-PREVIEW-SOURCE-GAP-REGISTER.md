@@ -94,3 +94,42 @@ Verification completed without touching clinic request data:
 - No live request CRUD, RLS, Storage, or browser end-to-end test was run.
 
 Remaining blockers are unchanged: protected owner/deputy identity, owner-only administrator lifecycle backend/UI, matching RLS and Storage policies, isolated database tests, and full browser/device verification.
+
+## 7. Fresh read-only Supabase authorization baseline — 2026-12-29
+
+The following inventory was read from the existing project using SELECT/catalog queries only. No DDL, DML, Auth, Storage, or policy changes were made.
+
+### Identity and roles
+- `profiles_role_check` currently permits exactly `admin`, `reception`, and `content_manager`; `deputy_admin` is not yet permitted.
+- There is one active `admin` profile at the current snapshot.
+- The `profiles` table has the existing self-SELECT policy and `profiles_admin_all` policy. The latter uses `is_admin()`.
+- `current_user_role()`, `has_role(text)`, and `is_admin()` are SECURITY DEFINER, STABLE, owned by `postgres`, use an empty search_path, and are executable by `authenticated` plus the owner. `is_admin()` delegates to `has_role('admin')`.
+- A read-only catalog query found no existing `private` schema and no development branches for this Supabase project.
+
+### Existing operational RLS
+The following current management policies are UID-bound to the historical primary administrator and do not yet include a deputy:
+- `tara_articles`: `admin manage articles`
+- `tara_banners`: `admin write banners`
+- `tara_clinic_content`: `admin write clinic content`
+- `tara_media`: `admin manage tara media`
+- `tara_requests`: `admin manage requests`
+- `tara_reviews`: `admin manage reviews`
+- `tara_services`: `Admin can manage services`
+- `tara_specialists`: `admin write specialists`
+- `tara_service_images`: `Admin can manage service images`, currently based on `is_admin()`
+
+Existing public-read policies remain separate and must be preserved: published articles/media, public banners/content/specialists, approved reviews, active services, and active service images. The anonymous request-submit policy must also be preserved.
+
+### Storage
+The current `clinic-media` object policies allow authenticated upload/update/delete when `is_admin()` OR `has_role('content_manager')`. The approved deputy design must replace this legacy condition with the protected owner/deputy helpers and explicitly allow only the application's public asset folders. The bucket remains public for intentional public asset delivery; no Storage SELECT policy was present in the snapshot.
+
+### Table grants
+Authenticated currently has SELECT/INSERT/UPDATE/DELETE grants on the catalog tables. RLS is therefore the controlling row-level boundary. The profiles table has authenticated SELECT and UPDATE grants; the new design should revoke direct profile mutation and route administrator lifecycle changes through owner-verified functions/backend operations. Existing service-role grants remain untouched.
+
+### Migration design consequences
+1. Do not redefine `public.is_admin()` to include the deputy: the current profiles policy uses it, and doing so could accidentally grant deputy access to administrator profiles.
+2. Use separate protected helpers for primary owner and deputy; update the service-image and Storage policies explicitly.
+3. Replace UID-bound operational policies with owner-or-deputy policies, preserving all public-read and anonymous-submit policies.
+4. Replace direct authenticated profile mutation with owner-only server-side lifecycle functions; retain self profile SELECT.
+5. Keep the private owner/deputy registry unexposed and inaccessible to direct client table operations.
+6. Because the project has no development branch and no local test stack, this snapshot is sufficient for drafting but not for safely executing or claiming a validated migration.
