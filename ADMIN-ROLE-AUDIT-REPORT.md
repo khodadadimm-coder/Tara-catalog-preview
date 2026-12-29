@@ -1,3 +1,7 @@
+> **Updated scope notice (2026-12-30):** The user clarified that no deputy administrator is wanted. The approved target is one existing administrator Auth account whose email will be changed to the clinic owner's verified email at handover. All owner/deputy findings below are historical and must not be treated as the current implementation plan. The audit remains a read-only snapshot; no live Supabase changes are authorized.
+
+---
+
 > **Current status notice (2026-12-29):** This is a historical read-only audit snapshot. Its legacy `admin/content_manager` framing and any permission assumptions are superseded by `ADMIN-OWNERSHIP-AND-DEPUTY-ARCHITECTURE.md` and the current `ADMIN-PREVIEW-SOURCE-GAP-REGISTER.md`. The user has approved a primary-owner + full-operational-deputy model. Do not use this historical report or the superseded migration package as the final permission specification. No live Supabase changes are authorized.
 
 ---
