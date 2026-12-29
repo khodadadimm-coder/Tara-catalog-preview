@@ -4580,11 +4580,11 @@ function admSaveBanner(){
         fa:{t:t,s:s,cta:c}, en:{t:te,s:se,cta:ce} };
     }
     supaSyncRecord("tara_banners",savedBanner,"بنر",function(ok,msg){
-      if(!ok){if(uploadedImage)supaCleanupStorageImage(uploadedImage);admStatus("ذخیره بنر در Supabase تأیید نشد: "+msg,false);return;}
+      if(!ok){if(uploadedImage)supaCleanupStorageImage(uploadedImage,function(cleaned,detail){if(!cleaned)admStatus(detail,false);});admStatus("ذخیره بنر در Supabase تأیید نشد: "+msg,false);return;}
       var ix=DB.banners.findIndex(function(x){return x.id===savedBanner.id;});
       if(ix<0)DB.banners.push(savedBanner);else DB.banners[ix]=savedBanner;
       saveDB();ST.admForm=null;renderBanners();admRenderBanners();
-      if(oldImage&&oldImage!==savedBanner.img)supaCleanupStorageImage(oldImage);
+      if(oldImage&&oldImage!==savedBanner.img)supaCleanupStorageImage(oldImage,function(cleaned,detail){if(!cleaned)admStatus(detail,false);});
       toast("بنر در Supabase ذخیره شد","ok");
     });
   };
@@ -4697,11 +4697,11 @@ function admSaveSpec(){
       Object.keys(extra).forEach(function(k){ savedSpec[k]=extra[k]; });
     }
     supaSyncRecord("tara_specialists",savedSpec,"متخصص",function(ok,msg){
-      if(!ok){if(uploadedImage)supaCleanupStorageImage(uploadedImage);admStatus("ذخیره متخصص در Supabase تأیید نشد: "+msg,false);return;}
+      if(!ok){if(uploadedImage)supaCleanupStorageImage(uploadedImage,function(cleaned,detail){if(!cleaned)admStatus(detail,false);});admStatus("ذخیره متخصص در Supabase تأیید نشد: "+msg,false);return;}
       var ix=DB.specialists.findIndex(function(x){return x.id===savedSpec.id;});
       if(ix<0)DB.specialists.push(savedSpec);else DB.specialists[ix]=savedSpec;
       saveDB();ST.admForm=null;renderSpecs();admRenderSpecs();
-      if(oldImage&&oldImage!==savedSpec.img)supaCleanupStorageImage(oldImage);
+      if(oldImage&&oldImage!==savedSpec.img)supaCleanupStorageImage(oldImage,function(cleaned,detail){if(!cleaned)admStatus(detail,false);});
       toast("اطلاعات متخصص در Supabase ذخیره شد","ok");
     });
   };
@@ -4838,12 +4838,12 @@ function admSaveMedia(){
     m.media_type=type;m.cat=cat;m.thumbnail=th||"";m.media_url=url;m.duration_seconds=duration;m.sort_order=m.sort_order||0;m.status=status;m.fa={t:title,d:desc};m.en={t:titleEn,d:descEn};m.updated_at=new Date().toISOString();
     if(!SUPA.token){admStatus("برای ثبت رسانه در سرور ابتدا وارد حساب مدیر شوید.",false);return;}
     supaSyncRecord("tara_media",m,"رسانه",function(ok,msg){
-      if(!ok){if(uploadedThumbnail)supaCleanupStorageImage(uploadedThumbnail);admStatus("ذخیره آنلاین رسانه تأیید نشد: "+msg,false);return;}
+      if(!ok){if(uploadedThumbnail)supaCleanupStorageImage(uploadedThumbnail,function(cleaned,detail){if(!cleaned)admStatus(detail,false);});admStatus("ذخیره آنلاین رسانه تأیید نشد: "+msg,false);return;}
       if(!Array.isArray(DB.media))DB.media=[];
       var ix=DB.media.findIndex(function(x){return x.id===m.id;});
       if(ix>-1)DB.media[ix]=m;else DB.media.unshift(m);
       saveDB();ST.admForm=null;admRenderMedia();if(ST.page==="media")renderMediaPage();
-      if(oldThumbnail&&oldThumbnail!==m.thumbnail)supaCleanupStorageImage(oldThumbnail);
+      if(oldThumbnail&&oldThumbnail!==m.thumbnail)supaCleanupStorageImage(oldThumbnail,function(cleaned,detail){if(!cleaned)admStatus(detail,false);});
       toast("رسانه در Supabase ذخیره شد","ok");
     });
   }
@@ -4962,12 +4962,12 @@ function admSaveArticle(){
       status:savedArticle.status||"review",fa:savedArticle.fa||{},en:savedArticle.en||{}
     };
     supaSyncRecord("tara_articles",serverRow,"مقاله",function(ok,msg){
-      if(!ok){if(uploadedImage)supaCleanupStorageImage(uploadedImage);admStatus("ذخیره مقاله در Supabase تأیید نشد: "+msg,false);return;}
+      if(!ok){if(uploadedImage)supaCleanupStorageImage(uploadedImage,function(cleaned,detail){if(!cleaned)admStatus(detail,false);});admStatus("ذخیره مقاله در Supabase تأیید نشد: "+msg,false);return;}
       var ix=DB.articles.findIndex(function(x){return x.id===savedArticle.id;});
       if(ix<0)DB.articles.unshift(savedArticle);else DB.articles[ix]=savedArticle;
       DB.meta=DB.meta||{};DB.meta.articlesInitialized=true;
       saveDB();ST.admForm=null;renderArticlesRow();renderFamilyPage();admRenderArticles();
-      if(oldImage&&oldImage!==savedArticle.img)supaCleanupStorageImage(oldImage);
+      if(oldImage&&oldImage!==savedArticle.img)supaCleanupStorageImage(oldImage,function(cleaned,detail){if(!cleaned)admStatus(detail,false);});
       toast("مقاله در Supabase ذخیره شد","ok");
     });
   };
