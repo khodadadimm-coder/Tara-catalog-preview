@@ -1,6 +1,6 @@
 # Tara Admin Hardening — Single Owner Handover Plan
 
-**Authoritative design:** `ADMIN-OWNERSHIP-AND-DEPUTY-ARCHITECTURE.md`
+**Authoritative design:** `ADMIN-ACCOUNT-HANDOVER-ARCHITECTURE.md`
 **Repository:** `khodadadimm-coder/Tara-catalog-preview`
 **Working branch:** `tara-admin-hardening-phase2`
 **Safety boundary:** Preview branch only. No live Supabase changes are authorized.
