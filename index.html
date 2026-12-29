@@ -1340,6 +1340,7 @@ body.started #bottomNav{display:flex}
         <div class="adm-status" id="pinStatus"></div>
         <button class="btn btn-primary btn-block" onclick="tryPin()">ورود به پنل</button>
         <button type="button" class="btn btn-outline btn-block" style="margin-top:9px" onclick="taraRequestAdminRecovery()">فراموشی رمز ورود به پنل؟</button>
+        <button type="button" class="btn btn-outline btn-block" style="margin-top:9px" onclick="taraShowAdminEmailRecovery()">فراموشی ایمیل ورود؟</button>
       </div>
     </div>
     <div id="adminPanelView" style="display:none;flex:1;min-height:0;flex-direction:column">
@@ -4435,6 +4436,21 @@ function taraRequestAdminRecovery(){
   fetch(base+"/auth/v1/recover?redirect_to="+encodeURIComponent(redirectTo),{method:"POST",headers:{"apikey":key,"Content-Type":"application/json"},body:JSON.stringify({email:email})})
     .then(function(res){if(res.ok){st.textContent="اگر این ایمیل به حساب مدیر متصل باشد، لینک بازیابی ارسال می‌شود. صندوق ورودی و پوشه هرزنامه را بررسی کنید.";st.className="adm-status show ok";return;}return res.json().catch(function(){return {};}).then(function(j){st.textContent="ارسال لینک بازیابی ناموفق بود: "+String(j.msg||j.message||j.error_description||("HTTP "+res.status));st.className="adm-status show err";});})
     .catch(function(){st.textContent="ارتباط با سرویس بازیابی برقرار نشد. اتصال اینترنت و تنظیمات Supabase را بررسی کنید.";st.className="adm-status show err";});
+}
+/* بازیابی ایمیل ورود، بدون افشای نشانی حساب در صفحه عمومی یا ساخت حساب جدید.
+   در صورت فراموشی ایمیل، احراز هویت باید خارج از این صفحه و از مسیر مالک پروژه/پشتیبانی انجام شود. */
+function taraShowAdminEmailRecovery(){
+  var message=[
+    "اگر ایمیل ورود پنل را فراموش کرده‌اید:",
+    "",
+    "۱) از حدس‌زدن ایمیل یا درخواست‌های مکرر بازیابی خودداری کنید.",
+    "۲) با پشتیبانی فنی معرفی‌شده در برگه تحویل پروژه یا مالک حساب Supabase تماس بگیرید.",
+    "۳) پس از احراز هویت شما، ایمیل همان حساب مدیریتی به نشانی جدید و تحت کنترل شما تغییر می‌کند؛ حساب جدیدی ساخته نمی‌شود و اطلاعات کلینیک باقی می‌ماند.",
+    "۴) اگر دسترسی به حساب مالک Supabase را هم از دست داده‌اید، ابتدا باید بازیابی رسمی حساب Supabase و ایمیل مالک انجام شود.",
+    "",
+    "برای امنیت، این صفحه ایمیل ثبت‌شده را نمایش نمی‌دهد و امکان تغییر ایمیل بدون احراز هویت ندارد."
+  ].join("\\n");
+  window.alert(message);
 }
 function tryPin(){
   var st = $("#pinStatus");
