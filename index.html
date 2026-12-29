@@ -4875,6 +4875,7 @@ function admSaveArticle(){
     if(f.id){
       var currentArticle = artById(f.id); if(!currentArticle){admStatus("مقاله موردنظر دیگر در فهرست موجود نیست.",false);return;}
       savedArticle=_clone(currentArticle);
+      savedArticle.img=imgFinal;
       savedArticle.fa={t:t,d:dsc,intro:intro,body:body,services:svc,kind:kind};
       savedArticle.en={t:te,d:dsce,intro:introE,body:(bodyE.length?bodyE:body),services:svc,kind:kind};
       savedArticle.kind=kind; savedArticle.content_type=kind; savedArticle.cat=cat; savedArticle.status=st; savedArticle.date=date||savedArticle.date;
@@ -4897,7 +4898,7 @@ function admSaveArticle(){
   var url = $("#aaImgUrl").value.trim();
   if(url){ apply(url); return; }
   var file = $("#aaImgFile").files[0];
-  if(file){ fileToDataUrl(file, 900, function(du){ apply(du||imgVal); }); }
+  if(file){ fileToDataUrl(file, 900, function(du){ apply(du||f.img||""); }); }
   else apply(f.img||"");
 }
 /* ---- reviews tab ---- */
