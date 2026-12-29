@@ -2044,7 +2044,7 @@ function supaLoadRole(cb){
 }
 var TARA_ROLE_CAPS={
   admin:{content_write:true,content_delete:true,reviews_write:true,reviews_delete:true,requests_read:true,requests_write:true,bulk_sync:true,media_upload:true,account_admin:true},
-  content_manager:{content_write:true,content_delete:true,reviews_write:true,reviews_delete:false,requests_read:true,requests_write:false,bulk_sync:false,media_upload:true,account_admin:false}
+  content_manager:{content_write:true,content_delete:true,reviews_write:true,reviews_delete:false,requests_read:false,requests_write:false,bulk_sync:false,media_upload:true,account_admin:false}
 };
 function taraCan(cap){
   if(!SUPA.token||!SUPA.roleReady)return false;
@@ -2060,6 +2060,11 @@ function taraApplyRoleUI(){
   var reqTab=document.querySelector('#admTabs [data-tab="reqs"]');
   if(reqTab)reqTab.style.display=isDeputy?"none":"";
   if(isDeputy&&ST.admTab==="reqs")admTab("banners");
+  if(isDeputy){
+    ["supaPushReqs()","exportReqsXls()","exportReqsCsv()","admSupaPush()"].forEach(function(action){
+      document.querySelectorAll("#admBody button[onclick=\""+action+"\"]").forEach(function(btn){btn.style.display="none";});
+    });
+  }
   var title=document.querySelector("#adminPanelView .adm-tabs");
   if(title)title.setAttribute("data-admin-role",SUPA.role||"unverified");
 }
@@ -5072,11 +5077,17 @@ function supaAutoPull(){
     });
   }
   if(SUPA.token){
-    supaWhoami(function(w){
-      if(!w.ok){supaClearSession();pullPublicAndPrivate();return;}
-      SUPA.uid=w.uid||"";SUPA.user=w.email||SUPA.user;
-      supaLoadRole(function(roleOk){if(roleOk)pullPublicAndPrivate();else{supaClearSession();pullPublicAndPrivate();}});
-    });
+    function verifySavedSession(){
+      supaWhoami(function(w){
+        if(!w.ok){
+          if(w.st===401&&SUPA.rtoken){supaRefresh(function(refreshed){if(refreshed)verifySavedSession();else{supaClearSession();pullPublicAndPrivate();}});return;}
+          supaClearSession();pullPublicAndPrivate();return;
+        }
+        SUPA.uid=w.uid||"";SUPA.user=w.email||SUPA.user;
+        supaLoadRole(function(roleOk){if(roleOk)pullPublicAndPrivate();else{supaClearSession();pullPublicAndPrivate();}});
+      });
+    }
+    verifySavedSession();
   }else pullPublicAndPrivate();
 }
 function exportSvcXls(){
