@@ -230,3 +230,30 @@ The current policies on `tara_articles`, `tara_banners`, `tara_clinic_content`, 
 ### Current decision
 
 Continue Preview-only preparation. Do not create the deputy account or change shared Supabase policies/Auth settings until the complete role migration, rollback, and safe end-to-end verification environment are approved.
+
+
+## 8. Role migration package prepared — 2026-12-29
+
+A separate review-only package was added at `ADMIN-ROLE-MIGRATION-PACKAGE.md` in the Preview branch.
+
+It includes:
+- Fresh read-only confirmation of the `profiles` role constraint, profile counts, table grants, helper-function definitions/ACLs, and existing RLS/Storage policy baseline.
+- A conservative deputy capability matrix.
+- A complete proposed additive RLS policy migration and a matching rollback transaction.
+- Storage policy redesign: manager uploads restricted to `banners`, `specialists`, `articles`, and `motion-covers`; Storage UPDATE/DELETE remain admin-only; SELECT is restricted to the exact `storage.object.delete` operation for the admin.
+- Manager requests are read-only and not exportable; reviews are read-only until column-scoped moderation is designed; service-image metadata and service image uploads remain admin-only until the multi-record flow is safe.
+- Required preflight, positive/negative test matrix, Preview code alignment checklist, and separate account-provisioning procedure.
+
+### Additional safety decisions
+- No new table grants are proposed because the inspected authenticated grants already cover the catalog tables; profile INSERT/DELETE remains unavailable to authenticated users.
+- No helper function, Auth setting, profile, role, Storage object, or clinic data was changed.
+- The package explicitly records **NO-GO** for execution against the current shared Supabase project until an isolated test environment exists and the package is separately approved.
+- The manager role remains uncreated. The Preview capability map remains fail-closed until server-side policy deployment and verification.
+
+### GitHub verification after documentation commit
+- Migration package commit: `8b10e157320dd3aea0567af3f1199f7ea2cab273`.
+- Branch head at this check: `8b10e157320dd3aea0567af3f1199f7ea2cab273`.
+- `main` remains `ab43f1d981a3827f6c3b993e85eedc41e3e1cef6`; Preview is 37 commits ahead and zero behind.
+- Static structural check found 25 policies created and all 25 new policy names covered by rollback drops; both SQL transactions have one BEGIN and one COMMIT.
+- No GitHub Actions push workflow run was returned for this commit. This does not confirm a Pages deployment.
+- SQL has not been executed or integration-tested against Supabase; the structural check is not a database parser or authorization test.
