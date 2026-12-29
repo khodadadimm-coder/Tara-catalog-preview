@@ -1952,7 +1952,7 @@ var ADM = {
    - کلید anon فقط برای خواندن عمومی (RLS) استفاده می‌شود.
    - رمز عبور مدیر هرگز ذخیره نمی‌شود؛ فقط توکن نشست در localStorage می‌ماند.
    - گزارش خطا فقط مسیر API را نشان می‌دهد — بدون کلید، توکن یا رمز. */
-var SUPA = { url:"", key:"", ok:false, token:"", rtoken:"", user:"", uid:"" };
+var SUPA = { url:"", key:"", ok:false, token:"", rtoken:"", user:"", uid:"", role:"", roleReady:false, roleError:"" };
 /* یک refresh مشترک برای جلوگیری از مصرف هم‌زمان refresh token چرخشی */
 var SUPA_REFRESH_PROMISE = null;
 var SUPA_REFRESH_WAITERS = [];
@@ -1963,7 +1963,7 @@ function supaCancelRefresh(){
 }
 function supaClearSession(keepEpoch){
   if(!keepEpoch){ SUPA_SESSION_EPOCH++; supaCancelRefresh(); }
-  SUPA.token=""; SUPA.rtoken=""; SUPA.user=""; SUPA.uid="";
+  SUPA.token=""; SUPA.rtoken=""; SUPA.user=""; SUPA.uid=""; SUPA.role=""; SUPA.roleReady=false; SUPA.roleError="";
   supaSaveSession();
 }
 function supaNotifyRefresh(ok, info){
@@ -2021,6 +2021,48 @@ function supaWhoami(cb){
     })
     .catch(function(){ if(epoch===SUPA_SESSION_EPOCH) cb({ok:false, net:true}); });
 }
+/* نقش از profiles سمت سرور خوانده می‌شود؛ PIN محلی هرگز نقش یا مجوز ایجاد نمی‌کند. */
+function supaLoadRole(cb){
+  if(!SUPA.token||!SUPA.uid){SUPA.role="";SUPA.roleReady=false;SUPA.roleError="نشست معتبر مدیر در دسترس نیست.";if(cb)cb(false,SUPA.roleError);return;}
+  var epoch=SUPA_SESSION_EPOCH, uid=SUPA.uid;
+  SUPA.roleReady=false;SUPA.role="";SUPA.roleError="";
+  fetch(SUPA.url+"/rest/v1/profiles?select=role,is_active&id=eq."+encodeURIComponent(uid)+"&limit=1",{headers:supaHeaders()})
+    .then(function(r){return r.json().catch(function(){return [];}).then(function(j){return {ok:r.ok,status:r.status,data:j};});})
+    .then(function(res){
+      if(epoch!==SUPA_SESSION_EPOCH)return;
+      var row=res.data&&res.data[0];
+      if(!res.ok||!row||row.is_active!==true||["admin","content_manager"].indexOf(row.role)<0){
+        SUPA.role="";SUPA.roleReady=false;
+        SUPA.roleError=!res.ok?"خواندن نقش حساب از profiles ممکن نشد (HTTP "+res.status+").":"برای این حساب نقش فعال و مجاز ثبت نشده است.";
+        if(cb)cb(false,SUPA.roleError);return;
+      }
+      SUPA.role=row.role;SUPA.roleReady=true;SUPA.roleError="";
+      if(cb)cb(true,row.role);
+      if(typeof taraApplyRoleUI==="function")taraApplyRoleUI();
+    })
+    .catch(function(e){if(epoch!==SUPA_SESSION_EPOCH)return;SUPA.role="";SUPA.roleReady=false;SUPA.roleError="ارتباط برای بررسی نقش حساب برقرار نشد.";if(cb)cb(false,SUPA.roleError);});
+}
+var TARA_ROLE_CAPS={
+  admin:{content_write:true,content_delete:true,reviews_write:true,reviews_delete:true,requests_read:true,requests_write:true,bulk_sync:true,media_upload:true,account_admin:true},
+  content_manager:{content_write:true,content_delete:true,reviews_write:true,reviews_delete:false,requests_read:true,requests_write:false,bulk_sync:false,media_upload:true,account_admin:false}
+};
+function taraCan(cap){
+  if(!SUPA.token||!SUPA.roleReady)return false;
+  var c=TARA_ROLE_CAPS[SUPA.role];return !!(c&&c[cap]===true);
+}
+function taraRoleDenied(cb,message){
+  var m=message||"نقش این حساب برای انجام این عملیات مجاز نیست. در صورت نیاز با مدیر اصلی هماهنگ کنید.";
+  if(typeof cb==="function")cb(false,m);else toast(m,"err");
+  return false;
+}
+function taraApplyRoleUI(){
+  var isDeputy=SUPA.roleReady&&SUPA.role==="content_manager";
+  var reqTab=document.querySelector('#admTabs [data-tab="reqs"]');
+  if(reqTab)reqTab.style.display=isDeputy?"none":"";
+  if(isDeputy&&ST.admTab==="reqs")admTab("banners");
+  var title=document.querySelector("#adminPanelView .adm-tabs");
+  if(title)title.setAttribute("data-admin-role",SUPA.role||"unverified");
+}
 /* ورود مدیر با Supabase Auth (grant_type=password) — سپس توکن با /auth/v1/user تأیید می‌شود */
 function supaLogin(email, pass, cb){
   if(!SUPA.ok){ cb(false, ADM.supa_none); return; }
@@ -2048,8 +2090,11 @@ function supaLogin(email, pass, cb){
           return;
         }
         SUPA.uid = w.uid || "";
-        supaSaveSession();
-        cb(true);
+        supaLoadRole(function(roleOk,roleInfo){
+          if(!roleOk){supaClearSession();cb(false,"ورود انجام شد اما نقش مدیریتی فعال تأیید نشد: "+roleInfo);return;}
+          supaSaveSession();
+          cb(true);
+        });
       });
     })
     .catch(function(e){ cb(false, esc(String(e))); });
@@ -2353,6 +2398,8 @@ function supaClinicContentRow(){
 /* همگام‌سازی CRUD تک‌ردیفی: هر تغییر فقط همان رکورد را در Supabase ثبت می‌کند.
    حذف نیز با شناسه‌ی همان رکورد انجام می‌شود؛ هرگز جدول کامل را خالی/بازنویسی نمی‌کنیم. */
 function supaSyncRecord(table, row, label, cb){
+  var cap=(table==="tara_reviews")?"reviews_write":(table==="tara_requests")?"requests_write":"content_write";
+  if(!taraCan(cap)){taraRoleDenied(cb,"این حساب برای ذخیره آنلاین "+label+" مجوز ندارد یا نقش آن هنوز تأیید نشده است.");return;}
   if(!SUPA.ok){ if(cb) cb(false,"اتصال Supabase تنظیم نشده است."); return; }
   if(!SUPA.token){ var noAuth="تغییر فقط محلی ذخیره شد؛ برای همگام‌سازی آنلاین ابتدا وارد پنل مدیریت شوید."; if(cb) cb(false,noAuth); else toast(noAuth,"err"); return; }
   if(!row || !row.id){ var noId="شناسه‌ی رکورد برای همگام‌سازی معتبر نیست."; if(cb) cb(false,noId); else toast(noId,"err"); return; }
@@ -2367,6 +2414,8 @@ function supaSyncRecord(table, row, label, cb){
     });
 }
 function supaDeleteRecord(table, id, label, cb){
+  var cap=(table==="tara_reviews")?"reviews_delete":(table==="tara_requests")?"requests_write":"content_delete";
+  if(!taraCan(cap)){taraRoleDenied(cb,"این حساب برای حذف آنلاین "+label+" مجوز ندارد یا نقش آن هنوز تأیید نشده است.");return;}
   if(!SUPA.ok){if(cb)cb(false,"اتصال Supabase تنظیم نشده است.");return;}
   if(!SUPA.token){var noAuth="برای حذف آنلاین ابتدا وارد پنل مدیریت شوید.";if(cb)cb(false,noAuth);else toast(noAuth,"err");return;}
   if(!id){if(cb)cb(false,"شناسه رکورد معتبر نیست.");return;}
@@ -2380,6 +2429,7 @@ function supaDeleteRecord(table, id, label, cb){
     });
 }
 function supaPush(cb){
+  if(!taraCan("bulk_sync")){taraRoleDenied(cb,"همگام‌سازی گروهی فقط برای مدیر اصلی فعال است؛ مدیر جایگزین باید از ذخیره تک‌موردی استفاده کند.");return;}
   if(!SUPA.ok){ cb(false, ADM.supa_none); return; }
   if(!SUPA.token){ cb(false, 'برای همگام‌سازی گروهی، ابتدا با حساب مدیر وارد شوید. هیچ داده‌ای ارسال نشد.'); return; }
   var h = supaHeaders();
@@ -2435,6 +2485,7 @@ function supaPush(cb){
    فقط همین جدول upsert می‌شود؛ هیچ جدول دیگری بازنویسی نمی‌شود.
    موفقیت فقط با پاسخ واقعی 200/201 اعلام می‌شود؛ در غیر این صورت خطای واقعی سرور برمی‌گردد. */
 function supaPushContent(cb){
+  if(!taraCan("content_write")){taraRoleDenied(cb,"برای ذخیره آنلاین، نقش فعال مدیر یا مدیر جایگزین لازم است.");return;}
   if(!SUPA.ok){ cb(false, ADM.supa_none); return; }
   if(!SUPA.token){ cb(false, "برای ذخیره آنلاین ابتدا «ورود مدیر» را بزنید"); return; }
   supaFetch(SUPA.url + "/rest/v1/tara_clinic_content?on_conflict=key",
@@ -4165,6 +4216,7 @@ function openSplash(){
 /* Upload image assets to the existing public image-only bucket.
    A single 401 triggers the shared Auth refresh flow, then retries the same upload once. */
 function supaUploadImage(file,folder,cb){
+  if(!taraCan("media_upload")){cb(false,"نقش این حساب برای بارگذاری رسانه مجاز نیست یا هنوز تأیید نشده است.");return;}
   if(!SUPA.ok||!SUPA.token){cb(false,'برای بارگذاری تصویر باید وارد حساب مدیر Supabase شوید.');return;}
   if(!file||!/^image\/(jpeg|png|webp)$/.test(file.type)){cb(false,'فقط تصویر JPG، PNG یا WebP مجاز است.');return;}
   if(file.size>5*1024*1024){cb(false,'حجم تصویر بیشتر از سقف ۵ مگابایت است.');return;}
@@ -5010,14 +5062,21 @@ function supaPushReqs(){
 }
 function supaAutoPull(){
   if(!SUPA.ok) return;
-  var _snap = JSON.stringify([DB.banners, DB.specialists, DB.articles, DB.media, DB.reviews, DB.clinic]);
-  supaPull(function(ok){
-    if(ok && JSON.stringify([DB.banners, DB.specialists, DB.articles, DB.media, DB.reviews, DB.clinic]) !== _snap){
-      /* اعمال بی‌صدا: بدون رندر مجدد، بدون تغییر چیدمان، اسکرول کاربر دقیقاً سر جای خودش می‌ماند */
-      ST.dirty = true;
-      toast(T("data_updated"), "ok");
-    }
-  });
+  function pullPublicAndPrivate(){
+    var _snap = JSON.stringify([DB.banners, DB.specialists, DB.articles, DB.media, DB.reviews, DB.clinic]);
+    supaPull(function(ok){
+      if(ok && JSON.stringify([DB.banners, DB.specialists, DB.articles, DB.media, DB.reviews, DB.clinic]) !== _snap){
+        ST.dirty = true;toast(T("data_updated"), "ok");
+      }
+    });
+  }
+  if(SUPA.token){
+    supaWhoami(function(w){
+      if(!w.ok){supaClearSession();pullPublicAndPrivate();return;}
+      SUPA.uid=w.uid||"";SUPA.user=w.email||SUPA.user;
+      supaLoadRole(function(roleOk){if(roleOk)pullPublicAndPrivate();else{supaClearSession();pullPublicAndPrivate();}});
+    });
+  }else pullPublicAndPrivate();
 }
 function exportSvcXls(){
   var d = I18N[ST.lang];
